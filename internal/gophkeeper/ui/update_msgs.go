@@ -116,7 +116,7 @@ func (m model) handleMsg(msg tea.Msg) (model, tea.Cmd, bool) {
 	case clipboardCopiedMsg:
 		m.clipboardExpected = msg.expected
 		return m, tea.Tick(10*time.Second, func(time.Time) tea.Msg {
-			return clipboardClearMsg{expected: msg.expected}
+			return clipboardClearMsg(msg)
 		}), true
 
 	case clipboardClearMsg:
