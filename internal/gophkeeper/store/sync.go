@@ -1,0 +1,142 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/mersikovs/GophKeeper/internal/gophkeeper/storage"
+)
+
+func (s *Store) ListDirtyEntries(ctx context.Context, userID int64) ([]storage.Entry, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+entryColumns+` FROM entries WHERE user_id = ? AND dirty = 1 ORDER BY id`,
+		userID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.Entry
+	for rows.Next() {
+		e, err := scanEntry(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) MarkSynced(ctx context.Context, userID int64, acks []storage.SyncAck) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	for _, ack := range acks {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE entries
+			 SET server_version = ?, change_seq = ?, dirty = 0
+			 WHERE user_id = ? AND sync_id = ?`,
+			ack.ServerVersion, ack.ChangeSeq, userID, ack.SyncID,
+		); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *Store) ApplyPulledChange(ctx context.Context, userID int64, change storage.PulledChange) error {
+	if change.SyncID == "" {
+		return fmt.Errorf("полученное изменение не содержит sync_id")
+	}
+	if change.Deleted {
+		_, err := s.db.ExecContext(ctx,
+			`UPDATE entries
+			 SET deleted = 1, dirty = 0, server_version = ?, change_seq = ?, updated = CURRENT_TIMESTAMP
+			 WHERE user_id = ? AND sync_id = ?`,
+			change.ServerVersion, change.ChangeSeq, userID, change.SyncID,
+		)
+		return err
+	}
+
+	meta := change.Metadata
+	if meta == nil {
+		meta = map[string]string{}
+	}
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO entries(user_id, kind, title, payload, metadata, sync_id, server_version, change_seq, dirty, deleted, blob_id)
+		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)
+		 ON CONFLICT(user_id, sync_id) DO UPDATE SET
+		     kind = excluded.kind,
+		     title = excluded.title,
+		     payload = excluded.payload,
+		     metadata = excluded.metadata,
+		     server_version = excluded.server_version,
+		     change_seq = excluded.change_seq,
+		     dirty = 0,
+		     deleted = 0,
+		     blob_id = excluded.blob_id,
+		     updated = CURRENT_TIMESTAMP`,
+		userID, change.Kind, change.Title, change.Payload, string(metaJSON),
+		change.SyncID, change.ServerVersion, change.ChangeSeq, change.BlobID,
+	)
+	return err
+}
+
+func (s *Store) GetSyncState(ctx context.Context, userID int64) (storage.SyncState, error) {
+	state := storage.SyncState{UserID: userID}
+	err := s.db.QueryRowContext(ctx,
+		`SELECT last_pulled_seq, last_sync_at FROM sync_state WHERE user_id = ?`,
+		userID,
+	).Scan(&state.LastPulledSeq, &state.LastSyncAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return state, nil
+	}
+	if err != nil {
+		return storage.SyncState{}, err
+	}
+	return state, nil
+}
+
+func (s *Store) GetLocalSyncStats(ctx context.Context, userID int64) (storage.LocalSyncStats, error) {
+	var stats storage.LocalSyncStats
+	err := s.db.QueryRowContext(ctx,
+		`SELECT
+		     COALESCE(SUM(CASE WHEN deleted = 0 THEN 1 ELSE 0 END), 0),
+		     COALESCE(SUM(CASE WHEN deleted = 0 AND dirty = 0 AND server_version > 0 THEN 1 ELSE 0 END), 0),
+		     COALESCE(SUM(CASE WHEN dirty = 1 THEN 1 ELSE 0 END), 0)
+		 FROM entries WHERE user_id = ?`,
+		userID,
+	).Scan(&stats.Active, &stats.Clean, &stats.Dirty)
+	return stats, err
+}
+
+func (s *Store) SetLastPulledSeq(ctx context.Context, userID, seq int64) error {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO sync_state(user_id, last_pulled_seq, last_sync_at)
+		 VALUES(?, ?, CURRENT_TIMESTAMP)
+		 ON CONFLICT(user_id) DO UPDATE SET
+		     last_pulled_seq = MAX(sync_state.last_pulled_seq, excluded.last_pulled_seq),
+		     last_sync_at = CURRENT_TIMESTAMP`,
+		userID, seq,
+	)
+	return err
+}
+
+func (s *Store) SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE entries SET blob_id = ? WHERE id = ? AND user_id = ?`,
+		blobID, entryID, userID,
+	)
+	return err
+}

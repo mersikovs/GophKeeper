@@ -1,0 +1,127 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+
+	"github.com/mersikovs/GophKeeper/internal/gophkeeper/storage"
+)
+
+func (s *Store) CreateEntry(ctx context.Context, userID int64, kind, title string, payload []byte, meta map[string]string) (int64, error) {
+	if meta == nil {
+		meta = map[string]string{}
+	}
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		return 0, err
+	}
+	res, err := s.db.ExecContext(ctx,
+		`INSERT INTO entries(user_id, kind, title, payload, metadata, sync_id, dirty)
+		 VALUES(?, ?, ?, ?, ?, lower(hex(randomblob(16))), 1)`,
+		userID, kind, title, payload, string(metaJSON),
+	)
+	if err != nil {
+		slog.Error("insert failed", "err", err)
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+const entryColumns = `id, user_id, kind, title, payload, metadata, created, updated,
+	sync_id, server_version, change_seq, dirty, deleted, blob_id`
+
+func scanEntry(scan func(dest ...any) error) (storage.Entry, error) {
+	var e storage.Entry
+	var metaStr string
+	var dirty, deleted int
+	if err := scan(
+		&e.ID, &e.UserID, &e.Kind, &e.Title, &e.Payload, &metaStr, &e.Created, &e.Updated,
+		&e.SyncID, &e.ServerVersion, &e.ChangeSeq, &dirty, &deleted, &e.BlobID,
+	); err != nil {
+		return storage.Entry{}, err
+	}
+	e.Metadata = map[string]string{}
+	if metaStr != "" {
+		if err := json.Unmarshal([]byte(metaStr), &e.Metadata); err != nil {
+			e.Metadata = map[string]string{}
+		}
+	}
+	e.Dirty = dirty != 0
+	e.Deleted = deleted != 0
+	return e, nil
+}
+
+func (s *Store) ListEntries(ctx context.Context, userID int64) ([]storage.Entry, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+entryColumns+` FROM entries WHERE user_id = ? AND deleted = 0 ORDER BY id DESC`,
+		userID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.Entry
+	for rows.Next() {
+		e, err := scanEntry(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) HasEntries(ctx context.Context, userID int64) (bool, error) {
+	var exists int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM entries WHERE user_id = ?)`,
+		userID,
+	).Scan(&exists); err != nil {
+		return false, err
+	}
+	return exists != 0, nil
+}
+
+func (s *Store) DeleteEntry(ctx context.Context, userID, entryID int64) error {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE entries
+		 SET deleted = 1, dirty = 1, updated = CURRENT_TIMESTAMP
+		 WHERE id = ? AND user_id = ? AND deleted = 0`,
+		entryID, userID,
+	)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return storage.ErrEntryNotFound
+	}
+	return nil
+}
+
+func (s *Store) UpdateEntry(ctx context.Context, userID, entryID int64, kind, title string, payload []byte, meta map[string]string) error {
+	if meta == nil {
+		meta = map[string]string{}
+	}
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		return err
+	}
+
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE entries
+		 SET kind = ?, title = ?, payload = ?, metadata = ?, blob_id = '', dirty = 1, updated = CURRENT_TIMESTAMP
+         WHERE id = ? AND user_id = ?`,
+		kind, title, payload, string(metaJSON), entryID, userID,
+	)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return storage.ErrEntryNotFound
+	}
+	return nil
+}
