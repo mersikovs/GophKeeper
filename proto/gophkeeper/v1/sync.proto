@@ -1,0 +1,178 @@
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1;gophkeeperv1";
+
+service AuthService {
+  rpc RegisterStart(RegisterStartRequest) returns (RegisterStartResponse);
+  rpc RegisterFinish(RegisterFinishRequest) returns (AuthResponse);
+  rpc LoginStart(LoginStartRequest) returns (LoginStartResponse);
+  rpc LoginFinish(LoginFinishRequest) returns (AuthResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc LogoutAll(LogoutAllRequest) returns (LogoutAllResponse);
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+message LogoutAllRequest {}
+
+message LogoutAllResponse {}
+
+service PingService {
+  rpc Ping(PingRequest) returns (PingResponse);
+}
+
+message PingRequest {}
+
+message PingResponse {
+  string status = 1;
+  int64 server_time_unix = 2;
+}
+
+service SyncService {
+  rpc Push(PushRequest) returns (PushResponse);
+  rpc Pull(PullRequest) returns (PullResponse);
+  rpc Ack(AckRequest) returns (AckResponse);
+  rpc State(SyncStateRequest) returns (SyncStateResponse);
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+}
+
+message RevokeDeviceRequest {
+  string device_id = 1;
+}
+
+message RevokeDeviceResponse {}
+
+message SyncStateRequest {
+  int64 since_seq = 1;
+  string device_id = 2;
+}
+
+message SyncStateResponse {
+  int64 server_active_records = 1;
+  int64 server_total_records = 2;
+  int64 latest_change_seq = 3;
+  int64 changes_since = 4;
+}
+
+message AckRequest {
+  string device_id = 1;
+  int64 applied_seq = 2;
+}
+
+message AckResponse {}
+
+service BlobService {
+  rpc Upload(stream UploadBlobRequest) returns (UploadBlobResponse);
+  rpc Download(DownloadBlobRequest) returns (stream DownloadBlobResponse);
+  rpc Delete(DeleteBlobRequest) returns (DeleteBlobResponse);
+}
+
+message RegisterStartRequest {
+  string login = 1;
+  bytes registration_request = 2;
+}
+
+message RegisterStartResponse {
+  bytes registration_response = 1;
+}
+
+message RegisterFinishRequest {
+  string login = 1;
+  bytes registration_record = 2;
+}
+
+message LoginStartRequest {
+  string login = 1;
+  bytes ke1 = 2;
+}
+
+message LoginStartResponse {
+  string exchange_id = 1;
+  bytes ke2 = 2;
+}
+
+message LoginFinishRequest {
+  string exchange_id = 1;
+  bytes ke3 = 2;
+}
+
+message AuthResponse {
+  string token = 1;
+  int64 user_id = 2;
+}
+
+message RecordChange {
+  string record_id = 1;
+  int64 base_version = 2;
+  bytes ciphertext = 3;
+  bool deleted = 4;
+  string blob_id = 5;
+}
+
+message PushRequest {
+  repeated RecordChange changes = 1;
+  string device_id = 2;
+}
+
+message RecordResult {
+  string record_id = 1;
+  bool accepted = 2;
+  int64 version = 3;
+  int64 change_seq = 4;
+  bool deleted = 5;
+  bytes ciphertext = 6;
+  string blob_id = 7;
+}
+
+message PushResponse {
+  repeated RecordResult results = 1;
+}
+
+message SyncRecord {
+  string record_id = 1;
+  int64 version = 2;
+  int64 change_seq = 3;
+  bytes ciphertext = 4;
+  bool deleted = 5;
+  string blob_id = 6;
+}
+
+message PullRequest {
+  int64 since_seq = 1;
+  int32 limit = 2;
+  string device_id = 3;
+}
+
+message PullResponse {
+  repeated SyncRecord records = 1;
+  int64 next_seq = 2;
+}
+
+message UploadBlobRequest {
+  string blob_id = 1;
+  bytes chunk = 2;
+}
+
+message UploadBlobResponse {
+  string blob_id = 1;
+  int64 size = 2;
+}
+
+message DownloadBlobRequest {
+  string blob_id = 1;
+  int64 offset = 2;
+}
+
+message DownloadBlobResponse {
+  bytes chunk = 1;
+}
+
+message DeleteBlobRequest {
+  string blob_id = 1;
+}
+
+message DeleteBlobResponse {}

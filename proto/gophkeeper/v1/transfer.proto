@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1;gophkeeperv1";
+
+message TransferPayload {
+  int32 version = 1;
+  string login = 2;
+  int64 server_user_id = 4;
+  string kdf_salt = 6;
+  string protected_sym_key = 7;
+}
