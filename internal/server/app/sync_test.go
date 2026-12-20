@@ -1,0 +1,379 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mersikovs/GophKeeper/internal/server/domain"
+)
+
+type fakeSyncStore struct {
+	ensureErr       error
+	ensureDeviceIDs []string
+
+	pushResults   []domain.PushResult
+	pushErr       error
+	pushedChanges []domain.Change
+
+	pullRecords  []domain.Record
+	pullNextSeq  int64
+	pullErr      error
+	pullSinceSeq int64
+	pullLimit    int
+
+	ackErr        error
+	ackDeviceID   string
+	ackAppliedSeq int64
+
+	stateActive       int64
+	stateTotal        int64
+	stateLatest       int64
+	stateChangesSince int64
+	stateErr          error
+
+	minSeq int64
+	minOK  bool
+	minErr error
+
+	revokedDeviceID string
+	revokeErr       error
+
+	retiredBlobs   []string
+	listBlobsErr   error
+	deletedBlobIDs []string
+	deletedMetaIDs []string
+	deleteMetaErr  error
+
+	tombstoneMinSeq int64
+	tombstoneErr    error
+	tombstoneCh     chan int64
+	deleteHook      func(ctx context.Context, blobID string) error
+}
+
+func (f *fakeSyncStore) EnsureDevice(_ context.Context, _ int64, deviceID string, _ time.Time) error {
+	f.ensureDeviceIDs = append(f.ensureDeviceIDs, deviceID)
+	return f.ensureErr
+}
+
+func (f *fakeSyncStore) PushChanges(_ context.Context, _ int64, changes []domain.Change) ([]domain.PushResult, error) {
+	f.pushedChanges = append([]domain.Change(nil), changes...)
+	return f.pushResults, f.pushErr
+}
+
+func (f *fakeSyncStore) PullChanges(_ context.Context, _ int64, sinceSeq int64, limit int) ([]domain.Record, int64, error) {
+	f.pullSinceSeq = sinceSeq
+	f.pullLimit = limit
+	return f.pullRecords, f.pullNextSeq, f.pullErr
+}
+
+func (f *fakeSyncStore) AckDevice(_ context.Context, _ int64, deviceID string, appliedSeq int64) error {
+	f.ackDeviceID = deviceID
+	f.ackAppliedSeq = appliedSeq
+	return f.ackErr
+}
+
+func (f *fakeSyncStore) GetSyncState(context.Context, int64, int64) (int64, int64, int64, int64, error) {
+	return f.stateActive, f.stateTotal, f.stateLatest, f.stateChangesSince, f.stateErr
+}
+
+func (f *fakeSyncStore) MinActiveDeviceSeq(context.Context, int64) (int64, bool, error) {
+	return f.minSeq, f.minOK, f.minErr
+}
+
+func (f *fakeSyncStore) RevokeDevice(_ context.Context, _ int64, deviceID string, _ time.Time) error {
+	f.revokedDeviceID = deviceID
+	return f.revokeErr
+}
+
+func (f *fakeSyncStore) DeleteRetiredTombstones(_ context.Context, _ int64, minSeq int64) error {
+	f.tombstoneMinSeq = minSeq
+	if f.tombstoneCh != nil {
+		f.tombstoneCh <- minSeq
+	}
+	return f.tombstoneErr
+}
+
+func (f *fakeSyncStore) SaveBlob(context.Context, int64, string, int64) error {
+	return nil
+}
+
+func (f *fakeSyncStore) GetBlobSize(context.Context, int64, string) (int64, error) {
+	return 0, nil
+}
+
+func (f *fakeSyncStore) DeleteBlobMeta(_ context.Context, _ int64, blobID string) error {
+	f.deletedMetaIDs = append(f.deletedMetaIDs, blobID)
+	return f.deleteMetaErr
+}
+
+func (f *fakeSyncStore) ListRetiredBlobs(context.Context, int64, int64) ([]string, error) {
+	return f.retiredBlobs, f.listBlobsErr
+}
+
+func (f *fakeSyncStore) Delete(ctx context.Context, _ int64, blobID string) error {
+	f.deletedBlobIDs = append(f.deletedBlobIDs, blobID)
+	if f.deleteHook != nil {
+		return f.deleteHook(ctx, blobID)
+	}
+	return nil
+}
+
+func TestSyncPush(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{
+		pushResults: []domain.PushResult{{RecordID: "rec-1", Accepted: true, Version: 2, ChangeSeq: 9}},
+	}
+	sync := NewSync(st, st, st)
+
+	results, err := sync.Push(ctx, 7, " device-1 ", []domain.Change{{
+		RecordID:    "rec-1",
+		BaseVersion: 1,
+		Ciphertext:  []byte("ciphertext"),
+		BlobID:      " blob-1 ",
+	}})
+	if err != nil {
+		t.Fatalf("Push: %v", err)
+	}
+	if len(results) != 1 || results[0].RecordID != "rec-1" {
+		t.Fatalf("results = %+v", results)
+	}
+	if len(st.ensureDeviceIDs) != 1 || st.ensureDeviceIDs[0] != "device-1" {
+		t.Fatalf("ensureDeviceIDs = %v", st.ensureDeviceIDs)
+	}
+	if len(st.pushedChanges) != 1 || st.pushedChanges[0].BlobID != "blob-1" {
+		t.Fatalf("pushedChanges = %+v", st.pushedChanges)
+	}
+
+	_, err = sync.Push(ctx, 7, " ", nil)
+	requireAppError(t, err, CodeInvalidArgument, "не указан идентификатор устройства (device_id)")
+
+	st.ensureErr = domain.ErrDeviceRevoked
+	_, err = sync.Push(ctx, 7, "device-1", nil)
+	requireAppError(t, err, CodePermissionDenied, "устройство отозвано")
+
+	st.ensureErr = errBoom
+	_, err = sync.Push(ctx, 7, "device-1", nil)
+	requireAppError(t, err, CodeInternal, "не удалось зарегистрировать устройство")
+	st.ensureErr = nil
+
+	tooMany := make([]domain.Change, maxPushChanges+1)
+	_, err = sync.Push(ctx, 7, "device-1", tooMany)
+	requireAppError(t, err, CodeInvalidArgument, fmt.Sprintf("слишком много изменений в одном запросе: максимум %d", maxPushChanges))
+
+	_, err = sync.Push(ctx, 7, "device-1", []domain.Change{{Ciphertext: []byte("ct")}})
+	requireAppError(t, err, CodeInvalidArgument, "не указан идентификатор записи (record_id)")
+
+	big := make([]byte, maxCiphertextSize+1)
+	_, err = sync.Push(ctx, 7, "device-1", []domain.Change{{RecordID: "r", Ciphertext: big}})
+	requireAppError(t, err, CodeInvalidArgument, fmt.Sprintf("шифротекст слишком большой: максимум %d байт", maxCiphertextSize))
+
+	chunk := make([]byte, maxCiphertextSize)
+	_, err = sync.Push(ctx, 7, "device-1", []domain.Change{
+		{RecordID: "r1", Ciphertext: chunk},
+		{RecordID: "r2", Ciphertext: chunk},
+		{RecordID: "r3", Ciphertext: chunk},
+	})
+	requireAppError(t, err, CodeInvalidArgument, fmt.Sprintf("тело запроса слишком большое: максимум %d байт", maxPushBatchBytes))
+
+	_, err = sync.Push(ctx, 7, "device-1", []domain.Change{{RecordID: "r"}})
+	requireAppError(t, err, CodeInvalidArgument, "для неудалённой записи требуется шифротекст")
+
+	st.pushErr = errBoom
+	_, err = sync.Push(ctx, 7, "device-1", []domain.Change{{RecordID: "r", Ciphertext: []byte("ct")}})
+	requireAppError(t, err, CodeInternal, "не удалось отправить изменения")
+}
+
+func TestSyncPull(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{
+		pullRecords: []domain.Record{{RecordID: "rec-1", Version: 3, ChangeSeq: 5}},
+		pullNextSeq: 5,
+	}
+	sync := NewSync(st, st, st)
+
+	records, nextSeq, err := sync.Pull(ctx, 7, "device-1", 2, 50)
+	if err != nil {
+		t.Fatalf("Pull: %v", err)
+	}
+	if len(records) != 1 || records[0].RecordID != "rec-1" || nextSeq != 5 {
+		t.Fatalf("records = %+v, nextSeq = %d", records, nextSeq)
+	}
+	if st.pullSinceSeq != 2 || st.pullLimit != 50 {
+		t.Fatalf("sinceSeq = %d, limit = %d", st.pullSinceSeq, st.pullLimit)
+	}
+
+	st.ensureErr = errBoom
+	_, _, err = sync.Pull(ctx, 7, "device-1", 2, 50)
+	requireAppError(t, err, CodeInternal, "не удалось зарегистрировать устройство")
+	st.ensureErr = nil
+
+	st.pullErr = errBoom
+	_, _, err = sync.Pull(ctx, 7, "device-1", 2, 50)
+	requireAppError(t, err, CodeInternal, "не удалось получить изменения")
+}
+
+func TestSyncAck(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{
+		minSeq:       5,
+		minOK:        true,
+		retiredBlobs: []string{"blob-1", "blob-2"},
+		tombstoneCh:  make(chan int64, 1),
+	}
+	sync := NewSync(st, st, st)
+
+	if err := sync.Ack(ctx, 7, " device-1 ", 12); err != nil {
+		t.Fatalf("Ack: %v", err)
+	}
+	if st.ackDeviceID != "device-1" || st.ackAppliedSeq != 12 {
+		t.Fatalf("ack = device %q applied %d", st.ackDeviceID, st.ackAppliedSeq)
+	}
+	select {
+	case minSeq := <-st.tombstoneCh:
+		if minSeq != 5 {
+			t.Fatalf("tombstoneMinSeq = %d, want 5", minSeq)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("GC did not finish after Ack")
+	}
+	if strings.Join(st.deletedBlobIDs, ",") != "blob-1,blob-2" {
+		t.Fatalf("deletedBlobIDs = %v", st.deletedBlobIDs)
+	}
+	if strings.Join(st.deletedMetaIDs, ",") != "blob-1,blob-2" {
+		t.Fatalf("deletedMetaIDs = %v", st.deletedMetaIDs)
+	}
+
+	err := sync.Ack(ctx, 7, " ", 12)
+	requireAppError(t, err, CodeInvalidArgument, "не указан идентификатор устройства (device_id)")
+
+	st.ensureErr = errBoom
+	err = sync.Ack(ctx, 7, "device-1", 12)
+	requireAppError(t, err, CodeInternal, "не удалось зарегистрировать устройство")
+	st.ensureErr = nil
+
+	st.ackErr = domain.ErrDeviceRevoked
+	err = sync.Ack(ctx, 7, "device-1", 12)
+	requireAppError(t, err, CodePermissionDenied, "устройство отозвано")
+	st.ackErr = errBoom
+	err = sync.Ack(ctx, 7, "device-1", 12)
+	requireAppError(t, err, CodeInternal, "не удалось подтвердить изменения устройства")
+	st.ackErr = nil
+
+	st.minErr = errBoom
+	if err := sync.Ack(ctx, 7, "device-1", 12); err != nil {
+		t.Fatalf("Ack with GC error should succeed, got %v", err)
+	}
+}
+
+func TestSyncAckDoesNotBlockOnGC(t *testing.T) {
+	ctx := context.Background()
+	started := make(chan context.Context, 1)
+	finished := make(chan error, 1)
+	st := &fakeSyncStore{
+		minSeq:       5,
+		minOK:        true,
+		retiredBlobs: []string{"blob-1"},
+		deleteHook: func(gcCtx context.Context, _ string) error {
+			started <- gcCtx
+			<-gcCtx.Done()
+			err := gcCtx.Err()
+			finished <- err
+			return err
+		},
+	}
+	sync := NewSync(st, st, st)
+	sync.gcTimeout = 50 * time.Millisecond
+
+	ackDone := make(chan error, 1)
+	go func() {
+		ackDone <- sync.Ack(ctx, 7, "device-1", 12)
+	}()
+	select {
+	case err := <-ackDone:
+		if err != nil {
+			t.Fatalf("Ack: %v", err)
+		}
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("Ack blocked on GC")
+	}
+
+	var gcCtx context.Context
+	select {
+	case gcCtx = <-started:
+	case <-time.After(time.Second):
+		t.Fatal("GC did not start")
+	}
+	if _, ok := gcCtx.Deadline(); !ok {
+		t.Fatal("GC context has no deadline")
+	}
+	select {
+	case err := <-finished:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("GC err = %v, want DeadlineExceeded", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("GC did not stop on timeout")
+	}
+}
+
+func TestSyncRevokeDevice(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{
+		stateLatest: 9,
+		tombstoneCh: make(chan int64, 1),
+	}
+	sync := NewSync(st, st, st)
+
+	if err := sync.RevokeDevice(ctx, 7, " device-1 "); err != nil {
+		t.Fatalf("RevokeDevice: %v", err)
+	}
+	if st.revokedDeviceID != "device-1" {
+		t.Fatalf("revokedDeviceID = %q, want device-1", st.revokedDeviceID)
+	}
+	select {
+	case minSeq := <-st.tombstoneCh:
+		if minSeq != 9 {
+			t.Fatalf("GC minSeq = %d, want latest seq 9 when no active devices", minSeq)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("GC did not finish after RevokeDevice")
+	}
+
+	err := sync.RevokeDevice(ctx, 7, " ")
+	requireAppError(t, err, CodeInvalidArgument, "device_id is required")
+
+	st.revokeErr = domain.ErrDeviceNotFound
+	err = sync.RevokeDevice(ctx, 7, "missing")
+	requireAppError(t, err, CodeNotFound, "device not found")
+
+	st.revokeErr = errBoom
+	err = sync.RevokeDevice(ctx, 7, "device-1")
+	requireAppError(t, err, CodeInternal, "failed to revoke device")
+}
+
+func TestSyncState(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{stateActive: 1, stateTotal: 2, stateLatest: 3, stateChangesSince: 4}
+	sync := NewSync(st, st, st)
+
+	active, total, latest, changesSince, err := sync.State(ctx, 7, "device-1", 10)
+	if err != nil {
+		t.Fatalf("State: %v", err)
+	}
+	if active != 1 || total != 2 || latest != 3 || changesSince != 4 {
+		t.Fatalf("state = %d,%d,%d,%d", active, total, latest, changesSince)
+	}
+
+	st.ensureErr = domain.ErrDeviceRevoked
+	_, _, _, _, err = sync.State(ctx, 7, "device-1", 10)
+	requireAppError(t, err, CodePermissionDenied, "устройство отозвано")
+	st.ensureErr = nil
+
+	st.stateErr = errBoom
+	_, _, _, _, err = sync.State(ctx, 7, "device-1", 10)
+	requireAppError(t, err, CodeInternal, "failed to load sync state")
+}
