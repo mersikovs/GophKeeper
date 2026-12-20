@@ -1,0 +1,142 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"strconv"
+	"strings"
+)
+
+const (
+	defaultServerAddr = "127.0.0.1:50051"
+	envConfigPath     = "GK_CONFIG"
+	envServerAddr     = "GK_SERVER_ADDR"
+)
+
+// Config holds the client configuration.
+type Config struct {
+	ServerAddr string
+}
+
+type fileConfig struct {
+	ServerAddr *string `json:"server_address"`
+}
+
+func Parse(args []string, getenv func(string) string, defaultPath string, output io.Writer) (Config, error) {
+	fs := flag.NewFlagSet("gophkeeper", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = func() {
+		fmt.Fprintln(fs.Output(), "Usage of gophkeeper:")
+		fs.PrintDefaults()
+	}
+
+	var configPath string
+	var serverAddr string
+	fs.StringVar(&configPath, "config", "", "путь к JSON-файлу конфигурации")
+	fs.StringVar(&serverAddr, "server", "", "адрес gRPC-сервера (host:port)")
+
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fs.SetOutput(output)
+			fs.Usage()
+		}
+		return Config{}, err
+	}
+	if fs.NArg() > 0 {
+		return Config{}, fmt.Errorf("неожиданные аргументы: %s", strings.Join(fs.Args(), " "))
+	}
+
+	setFlags := make(map[string]bool)
+	fs.Visit(func(f *flag.Flag) {
+		setFlags[f.Name] = true
+	})
+
+	path := defaultPath
+	explicitPath := false
+	if v := getenv(envConfigPath); v != "" {
+		path = v
+		explicitPath = true
+	}
+	if setFlags["config"] {
+		if configPath == "" {
+			return Config{}, errors.New("путь к конфигурации не может быть пустым")
+		}
+		path = configPath
+		explicitPath = true
+	}
+
+	cfg := Config{ServerAddr: defaultServerAddr}
+	if path != "" {
+		fileCfg, found, err := readFile(path)
+		if err != nil {
+			return Config{}, err
+		}
+		if !found && explicitPath {
+			return Config{}, fmt.Errorf("файл конфигурации %q не найден", path)
+		}
+		if found && fileCfg.ServerAddr != nil {
+			cfg.ServerAddr = *fileCfg.ServerAddr
+		}
+	}
+
+	if v := getenv(envServerAddr); v != "" {
+		cfg.ServerAddr = v
+	}
+	if setFlags["server"] {
+		if serverAddr == "" {
+			return Config{}, errors.New("адрес сервера не может быть пустым")
+		}
+		cfg.ServerAddr = serverAddr
+	}
+
+	if err := validateServerAddr(cfg.ServerAddr); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
+}
+
+func readFile(path string) (fileConfig, bool, error) {
+	f, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return fileConfig{}, false, nil
+	}
+	if err != nil {
+		return fileConfig{}, false, fmt.Errorf("не удалось открыть файл конфигурации %q: %w", path, err)
+	}
+	defer f.Close()
+
+	dec := json.NewDecoder(f)
+	dec.DisallowUnknownFields()
+
+	var cfg fileConfig
+	if err := dec.Decode(&cfg); err != nil {
+		return fileConfig{}, false, fmt.Errorf("не удалось разобрать файл конфигурации %q: %w", path, err)
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		if err == nil {
+			err = errors.New("несколько JSON-значений")
+		}
+		return fileConfig{}, false, fmt.Errorf("не удалось разобрать файл конфигурации %q: %w", path, err)
+	}
+	return cfg, true, nil
+}
+
+func validateServerAddr(addr string) error {
+	if addr == "" || strings.TrimSpace(addr) != addr {
+		return fmt.Errorf("некорректный адрес сервера %q: ожидается host:port", addr)
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil || host == "" {
+		return fmt.Errorf("некорректный адрес сервера %q: ожидается host:port", addr)
+	}
+	p, err := strconv.Atoi(port)
+	if err != nil || p < 1 || p > 65535 {
+		return fmt.Errorf("некорректный адрес сервера %q: порт должен быть от 1 до 65535", addr)
+	}
+	return nil
+}
