@@ -1,0 +1,117 @@
+package grpcadapter
+
+import (
+	"context"
+
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
+	"github.com/mersikovs/GophKeeper/internal/server/app"
+	"github.com/mersikovs/GophKeeper/internal/server/auth"
+	"github.com/mersikovs/GophKeeper/internal/server/domain"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+type SyncService struct {
+	pb.UnimplementedSyncServiceServer
+	sync *app.Sync
+}
+
+func NewSyncService(st app.SyncStore, meta app.BlobMetaStore, blobs app.BlobDeleter) *SyncService {
+	return &SyncService{sync: app.NewSync(st, meta, blobs)}
+}
+
+func (s *SyncService) Push(ctx context.Context, req *pb.PushRequest) (*pb.PushResponse, error) {
+	userID, ok := auth.UserID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	}
+	changes := make([]domain.Change, 0, len(req.GetChanges()))
+	for _, ch := range req.GetChanges() {
+		changes = append(changes, domain.Change{
+			RecordID:    ch.GetRecordId(),
+			BaseVersion: ch.GetBaseVersion(),
+			Ciphertext:  ch.GetCiphertext(),
+			Deleted:     ch.GetDeleted(),
+			BlobID:      ch.GetBlobId(),
+		})
+	}
+	results, err := s.sync.Push(ctx, userID, req.GetDeviceId(), changes)
+	if err != nil {
+		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/Push", err)
+	}
+	out := make([]*pb.RecordResult, 0, len(results))
+	for _, r := range results {
+		out = append(out, &pb.RecordResult{
+			RecordId:   r.RecordID,
+			Accepted:   r.Accepted,
+			Version:    r.Version,
+			ChangeSeq:  r.ChangeSeq,
+			Deleted:    r.Deleted,
+			Ciphertext: r.Ciphertext,
+			BlobId:     r.BlobID,
+		})
+	}
+	return &pb.PushResponse{Results: out}, nil
+}
+
+func (s *SyncService) Pull(ctx context.Context, req *pb.PullRequest) (*pb.PullResponse, error) {
+	userID, ok := auth.UserID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	}
+	records, nextSeq, err := s.sync.Pull(ctx, userID, req.GetDeviceId(), req.GetSinceSeq(), int(req.GetLimit()))
+	if err != nil {
+		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/Pull", err)
+	}
+	out := make([]*pb.SyncRecord, 0, len(records))
+	for _, r := range records {
+		out = append(out, &pb.SyncRecord{
+			RecordId:   r.RecordID,
+			Version:    r.Version,
+			ChangeSeq:  r.ChangeSeq,
+			Ciphertext: r.Ciphertext,
+			Deleted:    r.Deleted,
+			BlobId:     r.BlobID,
+		})
+	}
+	return &pb.PullResponse{Records: out, NextSeq: nextSeq}, nil
+}
+
+func (s *SyncService) Ack(ctx context.Context, req *pb.AckRequest) (*pb.AckResponse, error) {
+	userID, ok := auth.UserID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	}
+	if err := s.sync.Ack(ctx, userID, req.GetDeviceId(), req.GetAppliedSeq()); err != nil {
+		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/Ack", err)
+	}
+	return &pb.AckResponse{}, nil
+}
+
+func (s *SyncService) RevokeDevice(ctx context.Context, req *pb.RevokeDeviceRequest) (*pb.RevokeDeviceResponse, error) {
+	userID, ok := auth.UserID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	}
+	if err := s.sync.RevokeDevice(ctx, userID, req.GetDeviceId()); err != nil {
+		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/RevokeDevice", err)
+	}
+	return &pb.RevokeDeviceResponse{}, nil
+}
+
+func (s *SyncService) State(ctx context.Context, req *pb.SyncStateRequest) (*pb.SyncStateResponse, error) {
+	userID, ok := auth.UserID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	}
+	active, total, latestSeq, changesSince, err := s.sync.State(ctx, userID, req.GetDeviceId(), req.GetSinceSeq())
+	if err != nil {
+		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/State", err)
+	}
+	return &pb.SyncStateResponse{
+		ServerActiveRecords: active,
+		ServerTotalRecords:  total,
+		LatestChangeSeq:     latestSeq,
+		ChangesSince:        changesSince,
+	}, nil
+}
