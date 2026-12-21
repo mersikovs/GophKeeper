@@ -7,6 +7,7 @@ import (
 	"io"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
@@ -107,6 +108,10 @@ func (f *fakeBlobBackend) DeleteBlobMeta(_ context.Context, _ int64, blobID stri
 }
 
 func (f *fakeBlobBackend) ListRetiredBlobs(context.Context, int64, int64) ([]string, error) {
+	return nil, nil
+}
+
+func (f *fakeBlobBackend) ListOrphanBlobs(context.Context, int64, time.Time) ([]string, error) {
 	return nil, nil
 }
 

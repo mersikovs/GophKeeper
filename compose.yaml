@@ -72,7 +72,7 @@ services:
       - serverdata:/app/data
       - ./certs:/certs:ro
     ports:
-      - "50051:50051"
+      - "127.0.0.1:50051:50051"
     healthcheck:
       test:
         [

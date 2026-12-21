@@ -80,6 +80,10 @@ func (m model) handleMsg(msg tea.Msg) (model, tea.Cmd, bool) {
 			return m, m.refreshSyncStatus(), true
 		}
 		m.removeConflict(msg.syncID)
+		if len(m.conflicts) == 0 {
+			sync := m.startSyncIfPossible()
+			return m, tea.Batch(m.refreshSyncStatus(), sync), true
+		}
 		return m, m.refreshSyncStatus(), true
 
 	case copyDoneMsg:

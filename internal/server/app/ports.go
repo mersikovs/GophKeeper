@@ -27,6 +27,7 @@ type BlobMetaStore interface {
 	GetBlobSize(ctx context.Context, userID int64, blobID string) (int64, error)
 	DeleteBlobMeta(ctx context.Context, userID int64, blobID string) error
 	ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]string, error)
+	ListOrphanBlobs(ctx context.Context, userID int64, olderThan time.Time) ([]string, error)
 }
 
 // BlobDeleter — минимальный порт удаления blob, нужный для GC.

@@ -133,5 +133,6 @@ func (m *model) logout() tea.Cmd {
 	m.devicesLoaded = false
 	m.deviceConfirming = false
 	m.revokeDeviceID = ""
+	m.transferFingerprint = ""
 	return logoutRequestCmd(m.cmdCtx(), client, token)
 }

@@ -76,13 +76,14 @@ type model struct {
 	noticeSeconds int
 	noticeKind    string
 
-	pendingKind       string
-	pendingTitle      string
-	pendingPayload    *domain.EntryPayload
-	pendingMetaCount  int
-	fileDriveIdx      int
-	noticeText        string
-	clipboardExpected string
+	pendingKind         string
+	pendingTitle        string
+	pendingPayload      *domain.EntryPayload
+	pendingMetaCount    int
+	fileDriveIdx        int
+	transferFingerprint string
+	noticeText          string
+	clipboardExpected   string
 
 	editingEntryID int64
 

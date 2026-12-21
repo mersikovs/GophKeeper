@@ -318,6 +318,18 @@ func TestStoreSyncAndBlobs(t *testing.T) {
 	}
 	updateSeq := updated[0].ChangeSeq
 
+	orphans, err := store.ListOrphanBlobs(ctx, userID, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatalf("ListOrphanBlobs() error = %v", err)
+	}
+	if len(orphans) != 1 || orphans[0] != "blob-c" {
+		t.Fatalf("ListOrphanBlobs() = %v, want [blob-c]", orphans)
+	}
+	orphans, err = store.ListOrphanBlobs(ctx, userID, time.Now().Add(-time.Hour))
+	if err != nil || len(orphans) != 0 {
+		t.Fatalf("ListOrphanBlobs(young) = (%v, %v), want empty", orphans, err)
+	}
+
 	deleted, err := store.PushChanges(ctx, userID, []postgresadapter.Change{
 		{RecordID: "rec-2", BaseVersion: 1, Ciphertext: []byte("tomb"), Deleted: true},
 	})
@@ -347,6 +359,13 @@ func TestStoreSyncAndBlobs(t *testing.T) {
 	retired, err = store.ListRetiredBlobs(ctx, userID, deleteSeq)
 	if err != nil || len(retired) != 0 {
 		t.Fatalf("ListRetiredBlobs(after save) = (%v, %v), want empty", retired, err)
+	}
+	orphans, err = store.ListOrphanBlobs(ctx, userID, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatalf("ListOrphanBlobs(after save) error = %v", err)
+	}
+	if len(orphans) != 2 || orphans[0] != "blob-a" || orphans[1] != "blob-c" {
+		t.Fatalf("ListOrphanBlobs(after save) = %v, want [blob-a blob-c]", orphans)
 	}
 
 	pullAll, nextSeq, err := store.PullChanges(ctx, userID, 0, 0)

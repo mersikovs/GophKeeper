@@ -143,6 +143,12 @@ func (m model) handleWelcomeKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
 		return m, m.form.Init(), true
 	}
 
+	if msg.String() == "o" {
+		cmd := m.logout()
+		m.noticeText = "Вы вышли из аккаунта."
+		return m, cmd, true
+	}
+
 	if msg.String() == "d" {
 		if m.session.User == nil || m.session.ServerToken == "" {
 			m.noticeText = "Список устройств недоступен: нет серверного токена."
@@ -459,6 +465,12 @@ func (m model) handleMenuKey(msg tea.KeyPressMsg) (model, tea.Cmd) {
 			m.form = newTransferRequestForm(paths.DefaultDeviceRequestPath())
 			return m, m.form.Init()
 		case 3:
+			fingerprint, err := deviceFingerprint(m.devices)
+			if err != nil {
+				m.noticeText = "Ошибка: " + err.Error()
+				return m, nil
+			}
+			m.transferFingerprint = fingerprint
 			m.screen = screenTransferImport
 			m.fileDriveIdx = homeDriveIndex()
 			m.form = newTransferImportForm(paths.DefaultTransferPath())

@@ -94,7 +94,7 @@ func (m model) screenHints() string {
 	}
 	switch m.screen {
 	case screenWelcome:
-		return "e — записи · l — журнал · p — перенос · s — синхронизация · d — устройства · ctrl+q — выход"
+		return "e — записи · l — журнал · p — перенос · s — синхронизация · d — устройства · o — выйти · ctrl+q — выход"
 	case screenDevices:
 		if m.deviceConfirming {
 			return "y/enter — отозвать · n/esc — отмена · ctrl+q — выход"

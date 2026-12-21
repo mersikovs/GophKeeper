@@ -24,13 +24,40 @@ func NewBlobService(st app.BlobMetaStore, blobs app.BlobStore) *BlobService {
 	return &BlobService{blob: app.NewBlob(st, blobs)}
 }
 
-type uploadResult struct {
-	size int64
-	err  error
+type uploadStreamReader struct {
+	stream  pb.BlobService_UploadServer
+	pending []byte
+	n       int64
+	eof     bool
+}
+
+func (r *uploadStreamReader) Read(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	for len(r.pending) == 0 {
+		if r.eof {
+			return 0, io.EOF
+		}
+		msg, err := r.stream.Recv()
+		if errors.Is(err, io.EOF) {
+			r.eof = true
+			return 0, io.EOF
+		}
+		if err != nil {
+			return 0, err
+		}
+		r.pending = msg.GetChunk()
+	}
+	n := copy(p, r.pending)
+	r.pending = r.pending[n:]
+	r.n += int64(n)
+	return n, nil
 }
 
 // Upload принимает поток чанков, в первом сообщении ждёт blob_id и передаёт
-// поток байтов в app.Blob.Upload. Возвращает blob_id и размер сохранённого файла.
+// поток байтов в app.Blob.Upload через uploadStreamReader. Возвращает blob_id и
+// размер сохранённого файла.
 func (s *BlobService) Upload(stream pb.BlobService_UploadServer) error {
 	userID, ok := auth.UserID(stream.Context())
 	if !ok {
@@ -49,50 +76,11 @@ func (s *BlobService) Upload(stream pb.BlobService_UploadServer) error {
 		return appStatusError(stream.Context(), "/gophkeeper.v1.BlobService/Upload", err)
 	}
 
-	pr, pw := io.Pipe()
-	resultCh := make(chan uploadResult, 1)
-
-	go func() {
-		var total int64
-		msg := first
-		for {
-			if chunk := msg.GetChunk(); len(chunk) > 0 {
-				n, werr := pw.Write(chunk)
-				total += int64(n)
-				if werr != nil {
-					_ = pw.CloseWithError(werr)
-					resultCh <- uploadResult{err: werr}
-					return
-				}
-			}
-			next, rerr := stream.Recv()
-			if errors.Is(rerr, io.EOF) {
-				_ = pw.Close()
-				resultCh <- uploadResult{size: total}
-				return
-			}
-			if rerr != nil {
-				_ = pw.CloseWithError(rerr)
-				resultCh <- uploadResult{err: rerr}
-				return
-			}
-			msg = next
-		}
-	}()
-
-	if err := s.blob.Upload(stream.Context(), userID, blobID, pr); err != nil {
-		_ = pr.CloseWithError(err)
+	reader := &uploadStreamReader{stream: stream, pending: first.GetChunk()}
+	if err := s.blob.Upload(stream.Context(), userID, blobID, reader); err != nil {
 		return appStatusError(stream.Context(), "/gophkeeper.v1.BlobService/Upload", err)
 	}
-	res := <-resultCh
-	if res.err != nil {
-		if _, ok := status.FromError(res.err); ok {
-			return res.err
-		}
-		logInternal(stream.Context(), "/gophkeeper.v1.BlobService/Upload", res.err)
-		return status.Error(codes.Internal, "не удалось загрузить файл")
-	}
-	return stream.SendAndClose(&pb.UploadBlobResponse{BlobId: blobID, Size: res.size})
+	return stream.SendAndClose(&pb.UploadBlobResponse{BlobId: blobID, Size: reader.n})
 }
 
 // Download открывает blob с запрошенного смещения и отправляет его клиенту

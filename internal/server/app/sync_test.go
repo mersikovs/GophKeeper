@@ -45,11 +45,15 @@ type fakeSyncStore struct {
 	listDevices    []domain.Device
 	listDevicesErr error
 
-	retiredBlobs   []string
-	listBlobsErr   error
-	deletedBlobIDs []string
-	deletedMetaIDs []string
-	deleteMetaErr  error
+	retiredBlobs    []string
+	listBlobsErr    error
+	orphanBlobs     []string
+	orphanOlderThan time.Time
+	orphanCalls     int
+	listOrphansErr  error
+	deletedBlobIDs  []string
+	deletedMetaIDs  []string
+	deleteMetaErr   error
 
 	tombstoneMinSeq int64
 	tombstoneErr    error
@@ -119,6 +123,12 @@ func (f *fakeSyncStore) DeleteBlobMeta(_ context.Context, _ int64, blobID string
 
 func (f *fakeSyncStore) ListRetiredBlobs(context.Context, int64, int64) ([]string, error) {
 	return f.retiredBlobs, f.listBlobsErr
+}
+
+func (f *fakeSyncStore) ListOrphanBlobs(_ context.Context, _ int64, olderThan time.Time) ([]string, error) {
+	f.orphanCalls++
+	f.orphanOlderThan = olderThan
+	return f.orphanBlobs, f.listOrphansErr
 }
 
 func (f *fakeSyncStore) Delete(ctx context.Context, _ int64, blobID string) error {
@@ -221,6 +231,85 @@ func TestSyncPull(t *testing.T) {
 	st.pullErr = errBoom
 	_, _, err = sync.Pull(ctx, 7, "device-1", 2, 50)
 	requireAppError(t, err, CodeInternal, "не удалось получить изменения")
+}
+
+func TestSyncGCOrphanBlobs(t *testing.T) {
+	ctx := context.Background()
+	fixedNow := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
+	st := &fakeSyncStore{
+		minSeq:       5,
+		minOK:        true,
+		retiredBlobs: []string{"retired-1"},
+		orphanBlobs:  []string{"orphan-1"},
+	}
+	sync := NewSync(st, st, st)
+	sync.now = func() time.Time { return fixedNow }
+
+	if err := sync.runGC(ctx, 7); err != nil {
+		t.Fatalf("runGC() error = %v", err)
+	}
+	if st.orphanCalls != 1 {
+		t.Fatalf("ListOrphanBlobs calls = %d, want 1", st.orphanCalls)
+	}
+	wantCutoff := fixedNow.Add(-orphanBlobGrace)
+	if !st.orphanOlderThan.Equal(wantCutoff) {
+		t.Fatalf("orphan cutoff = %v, want %v", st.orphanOlderThan, wantCutoff)
+	}
+	if got := strings.Join(st.deletedBlobIDs, ","); got != "retired-1,orphan-1" {
+		t.Fatalf("deletedBlobIDs = %q, want retired-1,orphan-1", got)
+	}
+	if got := strings.Join(st.deletedMetaIDs, ","); got != "retired-1,orphan-1" {
+		t.Fatalf("deletedMetaIDs = %q, want retired-1,orphan-1", got)
+	}
+	if st.tombstoneMinSeq != 5 {
+		t.Fatalf("tombstoneMinSeq = %d, want 5", st.tombstoneMinSeq)
+	}
+}
+
+func TestSyncGCOrphanBlobDeleteFailureContinues(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{
+		minSeq:      5,
+		minOK:       true,
+		orphanBlobs: []string{"orphan-1", "orphan-2"},
+		deleteHook: func(_ context.Context, blobID string) error {
+			if blobID == "orphan-1" {
+				return errBoom
+			}
+			return nil
+		},
+	}
+	sync := NewSync(st, st, st)
+
+	if err := sync.runGC(ctx, 7); err != nil {
+		t.Fatalf("runGC() error = %v", err)
+	}
+	if got := strings.Join(st.deletedBlobIDs, ","); got != "orphan-1,orphan-2" {
+		t.Fatalf("deletedBlobIDs = %q, want orphan-1,orphan-2", got)
+	}
+	if got := strings.Join(st.deletedMetaIDs, ","); got != "orphan-2" {
+		t.Fatalf("deletedMetaIDs = %q, want orphan-2", got)
+	}
+	if st.tombstoneMinSeq != 5 {
+		t.Fatalf("tombstoneMinSeq = %d, want 5", st.tombstoneMinSeq)
+	}
+}
+
+func TestSyncGCListOrphansError(t *testing.T) {
+	ctx := context.Background()
+	st := &fakeSyncStore{
+		minSeq:         5,
+		minOK:          true,
+		listOrphansErr: errBoom,
+	}
+	sync := NewSync(st, st, st)
+
+	if err := sync.runGC(ctx, 7); !errors.Is(err, errBoom) {
+		t.Fatalf("runGC() error = %v, want %v", err, errBoom)
+	}
+	if st.tombstoneMinSeq != 0 {
+		t.Fatalf("tombstones must not be deleted when listing orphans fails, got minSeq %d", st.tombstoneMinSeq)
+	}
 }
 
 func TestSyncAck(t *testing.T) {

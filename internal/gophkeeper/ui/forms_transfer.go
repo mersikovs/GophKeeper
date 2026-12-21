@@ -92,6 +92,17 @@ func newTransferExportForm(defaultRequestPath, defaultOutputPath string) *huh.Fo
 func newTransferImportForm(defaultPath string) *huh.Form {
 	var password string
 	return newForm(huh.NewGroup(
+		huh.NewConfirm().
+			Key("fingerprint_confirmed").
+			Title("Отпечаток этого устройства совпадает с отпечатком, показанным на старом устройстве?").
+			Affirmative("Да, совпадает").
+			Negative("Нет, отменить").
+			Validate(func(v bool) error {
+				if !v {
+					return fmt.Errorf("нужно подтвердить отпечаток устройства")
+				}
+				return nil
+			}),
 		newFileSelectPicker(
 			"transfer_path",
 			"Файл ключа переноса (.gkt)",

@@ -205,7 +205,7 @@ func (m model) handleTransferRequestForm() (model, tea.Cmd, bool) {
 	if err != nil {
 		m.noticeText = "Ошибка: " + err.Error()
 	} else {
-		m.noticeText = fmt.Sprintf("Файл-запрос создан: %s · fingerprint: %s", requestPath, fingerprint)
+		m.noticeText = fmt.Sprintf("Файл-запрос создан: %s · отпечаток устройства: %s", requestPath, fingerprint)
 	}
 	return m, nil, true
 }
@@ -220,17 +220,25 @@ func (m model) handleTransferExportForm() (model, tea.Cmd, bool) {
 	if err != nil {
 		m.noticeText = "Ошибка: " + err.Error()
 	} else {
-		m.noticeText = fmt.Sprintf("Файл переноса создан: %s · устройство-получатель: %s", outputPath, recipientFingerprint)
+		m.noticeText = fmt.Sprintf("Файл переноса создан: %s · отпечаток устройства-получателя: %s", outputPath, recipientFingerprint)
 	}
 	return m, nil, true
 }
 
 func (m model) handleTransferImportForm() (model, tea.Cmd, bool) {
+	if !m.form.GetBool("fingerprint_confirmed") {
+		m.form = nil
+		m.screen = screenMenu
+		m.cursor = 0
+		m.noticeText = "Импорт отменён: отпечаток устройства не подтверждён."
+		return m, nil, true
+	}
 	transferPath := paths.ExpandUserPath(m.form.GetString("transfer_path"))
 	password := m.form.GetString("password")
 	m.form = nil
 	m.screen = screenMenu
 	m.cursor = 0
+	m.transferFingerprint = ""
 	login, err := importTransferFile(context.Background(), transferPath, password, m.store, m.devices, m.codec)
 	if err != nil {
 		m.noticeText = "Ошибка: " + err.Error()

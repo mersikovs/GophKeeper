@@ -177,6 +177,10 @@ func (m model) viewForm(b *strings.Builder) {
 		b.WriteString("Внимание: переносится только ключ шифрования. Записи и файлы должны быть уже синхронизированы с сервером.\n\n")
 	case screenTransferImport:
 		b.WriteString("Импорт ключа с другого устройства\n\n")
+		if m.transferFingerprint != "" {
+			fmt.Fprintf(b, "Отпечаток этого устройства: %s\n", m.transferFingerprint)
+			b.WriteString("Сверьте его с отпечатком, который показало старое устройство при создании .gkt. Они должны совпадать.\n\n")
+		}
 	default:
 		// Остальные экраны с формой не требуют заголовка.
 	}
