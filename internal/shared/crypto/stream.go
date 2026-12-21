@@ -30,6 +30,9 @@ var (
 	// ErrStreamInvalidHeader возвращается, если заголовок потока не совпадает с
 	// ожидаемым.
 	ErrStreamInvalidHeader = errors.New("некорректный заголовок потока")
+	// ErrChunkTooLarge возвращается writeChunk, если размер чанка превышает
+	// ChunkSize и не помещается в 32-битное поле длины.
+	ErrChunkTooLarge = errors.New("чанк слишком большой")
 )
 
 func chunkAAD(index uint64, final bool) []byte {
@@ -42,8 +45,12 @@ func chunkAAD(index uint64, final bool) []byte {
 }
 
 func writeChunk(w io.Writer, aead cipher.AEAD, plain []byte, aad []byte) error {
+	n := len(plain)
+	if n > ChunkSize {
+		return ErrChunkTooLarge
+	}
 	var lenBuf [4]byte
-	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(plain)))
+	binary.BigEndian.PutUint32(lenBuf[:], uint32(n))
 	if _, err := w.Write(lenBuf[:]); err != nil {
 		return err
 	}

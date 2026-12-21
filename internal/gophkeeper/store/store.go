@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/storage"
@@ -27,13 +28,11 @@ func Open(path string) (*Store, error) {
 	db.SetMaxOpenConns(1)
 
 	if err := db.Ping(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("ошибка подключения к базе данных: %w", err)
+		return nil, fmt.Errorf("ошибка подключения к базе данных: %w", errors.Join(err, db.Close()))
 	}
 
 	if err := migrate(db); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("ошибка миграции: %w", err)
+		return nil, fmt.Errorf("ошибка миграции: %w", errors.Join(err, db.Close()))
 	}
 	return &Store{db: db}, nil
 }

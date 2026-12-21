@@ -27,7 +27,7 @@ func (s *Store) ListUsers(ctx context.Context) ([]storage.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var users []storage.User
 	for rows.Next() {

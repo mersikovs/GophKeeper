@@ -66,6 +66,7 @@ func TestReadDeviceRequestFileValidation(t *testing.T) {
 	if _, err := WriteDeviceRequestFile(validPath); err != nil {
 		t.Fatalf("WriteDeviceRequestFile: %v", err)
 	}
+	// #nosec G304 -- это не ввод пользователя, тестовая директория.
 	raw, err := os.ReadFile(validPath)
 	if err != nil {
 		t.Fatalf("read valid request: %v", err)

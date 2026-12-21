@@ -55,7 +55,8 @@ func TestWriteFileAtomicSuccess(t *testing.T) {
 			dir := t.TempDir()
 			path := filepath.Join(dir, "file.txt")
 			if tt.initial != nil {
-				if err := os.WriteFile(path, tt.initial, 0644); err != nil {
+				// #nosec G304 -- это не ввод пользователя, тестовая директория.
+				if err := os.WriteFile(path, tt.initial, 0600); err != nil {
 					t.Fatalf("write initial file: %v", err)
 				}
 			}
@@ -67,6 +68,7 @@ func TestWriteFileAtomicSuccess(t *testing.T) {
 			if err != nil {
 				t.Fatalf("WriteFileAtomic: %v", err)
 			}
+			// #nosec G304 -- это не ввод пользователя, тестовая директория.
 			got, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatalf("read result: %v", err)

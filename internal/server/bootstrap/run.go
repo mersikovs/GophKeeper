@@ -44,7 +44,11 @@ func Run(ctx context.Context, cfg config.Config) error {
 		slog.Error("failed to listen", "addr", cfg.GRPCAddr, "err", err)
 		return err
 	}
-	defer lis.Close()
+	defer func() {
+		if err := lis.Close(); err != nil {
+			slog.Warn("failed to close listener", "err", err)
+		}
+	}()
 
 	grpcServer := grpcadapter.NewServer(st)
 

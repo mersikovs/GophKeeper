@@ -96,7 +96,7 @@ func TestPullRemoteStopsOnConflict(t *testing.T) {
 		"r-051": {ID: 51, SyncID: "r-051", Title: "local"},
 	}
 	var conflictLocal string
-	addConflict := func(local domain.Entry, _, _ int64, _ bool, _ []byte, blobID string) {
+	addConflict := func(local domain.Entry, _, _ int64, _ bool, _ []byte, _ string) {
 		conflictLocal = local.SyncID
 	}
 

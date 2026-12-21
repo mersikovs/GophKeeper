@@ -268,13 +268,13 @@ func TestAuthLoginErrors(t *testing.T) {
 	}{
 		{
 			name:    "user not found",
-			ctx:     func() context.Context { return context.Background() },
+			ctx:     context.Background,
 			authErr: domain.ErrUserNotFound,
 			wantErr: domain.ErrUserNotFound,
 		},
 		{
 			name:    "repository error",
-			ctx:     func() context.Context { return context.Background() },
+			ctx:     context.Background,
 			authErr: repoErr,
 			wantErr: repoErr,
 		},

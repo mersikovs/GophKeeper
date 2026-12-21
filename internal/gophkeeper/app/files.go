@@ -40,11 +40,11 @@ func (s *FileService) Import(ctx context.Context, srcPath, dstDir, dstName strin
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	src, err := os.Open(srcPath)
+	src, err := fsutil.Open(srcPath)
 	if err != nil {
 		return nil, err
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 
 	if err := os.MkdirAll(dstDir, 0700); err != nil {
 		return nil, err
@@ -82,12 +82,12 @@ func (s *FileService) Restore(ctx context.Context, srcPath, dstPath string, symK
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	src, err := os.Open(srcPath)
+	src, err := fsutil.Open(srcPath)
 	if err != nil {
 		slog.Error("restore open src", "err", err)
 		return err
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 
 	if err := os.MkdirAll(filepath.Dir(dstPath), 0700); err != nil {
 		return err

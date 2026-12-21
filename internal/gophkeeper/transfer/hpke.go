@@ -40,7 +40,11 @@ func Seal(payload, recipientPub []byte, recipientFingerprint string) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
-	ciphertext, err := sender.Seal(aad(enc, recipientFingerprint), payload)
+	aadBytes, err := aad(enc, recipientFingerprint)
+	if err != nil {
+		return nil, err
+	}
+	ciphertext, err := sender.Seal(aadBytes, payload)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +88,11 @@ func Open(rawFile, privRaw []byte, localFingerprint string) ([]byte, error) {
 		)
 		return nil, errors.New("не удалось открыть файл переноса: повреждён заголовок или ключ не подходит")
 	}
-	plain, err := recipient.Open(aad(parsed.enc, localFingerprint), parsed.ciphertext)
+	aadBytes, err := aad(parsed.enc, localFingerprint)
+	if err != nil {
+		return nil, err
+	}
+	plain, err := recipient.Open(aadBytes, parsed.ciphertext)
 	if err != nil {
 		slog.Warn("hpke open failed",
 			"err", err,

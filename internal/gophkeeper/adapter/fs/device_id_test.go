@@ -43,6 +43,7 @@ func TestEnsureDeviceID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("deviceIDPath: %v", err)
 	}
+	// #nosec G304 -- это не ввод пользователя, тестовая директория.
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read device_id: %v", err)

@@ -38,7 +38,7 @@ func CredentialID(login string) []byte {
 // создаёт новый, если файла ещё нет.
 func LoadOrCreateServerKeyMaterial(path string) (*opaque.ServerKeyMaterial, error) {
 	conf := Configuration()
-	if data, err := os.ReadFile(path); err == nil {
+	if data, err := fsutil.ReadFile(path); err == nil {
 		return conf.DecodeServerKeyMaterial(data)
 	} else if !os.IsNotExist(err) {
 		return nil, err

@@ -12,6 +12,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 )
 
 const (
@@ -35,7 +37,7 @@ func Parse(args []string, getenv func(string) string, defaultPath string, output
 	fs := flag.NewFlagSet("gophkeeper", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {
-		fmt.Fprintln(fs.Output(), "Usage of gophkeeper:")
+		_, _ = fmt.Fprintln(fs.Output(), "Usage of gophkeeper:")
 		fs.PrintDefaults()
 	}
 
@@ -105,14 +107,14 @@ func Parse(args []string, getenv func(string) string, defaultPath string, output
 }
 
 func readFile(path string) (fileConfig, bool, error) {
-	f, err := os.Open(path)
+	f, err := fsutil.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return fileConfig{}, false, nil
 	}
 	if err != nil {
 		return fileConfig{}, false, fmt.Errorf("не удалось открыть файл конфигурации %q: %w", path, err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	dec := json.NewDecoder(f)
 	dec.DisallowUnknownFields()

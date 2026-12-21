@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/transfer"
 	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
@@ -46,7 +45,7 @@ func WriteDeviceRequestFile(path string) (string, error) {
 
 // ReadDeviceRequestFile читает и проверяет файл запроса устройства
 func ReadDeviceRequestFile(path string) (*DeviceRequest, error) {
-	raw, err := os.ReadFile(path)
+	raw, err := fsutil.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}

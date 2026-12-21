@@ -2,6 +2,7 @@ package grpcadapter
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
@@ -37,7 +38,7 @@ func (s *BlobService) Upload(stream pb.BlobService_UploadServer) error {
 
 	first, err := stream.Recv()
 	if err != nil {
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return status.Error(codes.InvalidArgument, "поток загрузки пуст")
 		}
 		return err
@@ -64,7 +65,7 @@ func (s *BlobService) Upload(stream pb.BlobService_UploadServer) error {
 				}
 			}
 			next, rerr := stream.Recv()
-			if rerr == io.EOF {
+			if errors.Is(rerr, io.EOF) {
 				_ = pw.Close()
 				resultCh <- uploadResult{size: total}
 				return
@@ -107,7 +108,7 @@ func (s *BlobService) Download(req *pb.DownloadBlobRequest, stream pb.BlobServic
 	if rc == nil {
 		return nil
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 
 	buf := make([]byte, 64*1024)
 	for {

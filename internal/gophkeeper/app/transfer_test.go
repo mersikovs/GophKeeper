@@ -104,6 +104,7 @@ func TestTransferServiceExportSuccess(t *testing.T) {
 	if gotFP != fp {
 		t.Fatalf("fingerprint = %q, want %q", gotFP, fp)
 	}
+	// #nosec G304 -- это не ввод пользователя, тестовая директория.
 	raw, err := os.ReadFile(outPath)
 	if err != nil {
 		t.Fatalf("read output: %v", err)
@@ -298,19 +299,20 @@ func TestTransferServiceExportErrors(t *testing.T) {
 			if gotFP != "" {
 				t.Fatalf("fingerprint = %q, want empty", gotFP)
 			}
-			if tt.wantErr != nil {
+			switch {
+			case tt.wantErr != nil:
 				if !errors.Is(err, tt.wantErr) {
 					t.Fatalf("err = %v, want %v", err, tt.wantErr)
 				}
-			} else if tt.wantErrSubstr != "" {
+			case tt.wantErrSubstr != "":
 				if err == nil || !strings.Contains(err.Error(), tt.wantErrSubstr) {
 					t.Fatalf("err = %v, want error containing %q", err, tt.wantErrSubstr)
 				}
-			} else if tt.wantAnyErr {
+			case tt.wantAnyErr:
 				if err == nil {
 					t.Fatal("expected an error")
 				}
-			} else if err != nil {
+			case err != nil:
 				t.Fatalf("Export: %v", err)
 			}
 			if _, statErr := os.Stat(outPath); !errors.Is(statErr, os.ErrNotExist) {

@@ -20,7 +20,7 @@ func (s *Store) ListDirtyEntries(ctx context.Context, userID int64) ([]storage.E
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []storage.Entry
 	for rows.Next() {

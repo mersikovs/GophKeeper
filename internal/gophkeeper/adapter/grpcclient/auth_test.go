@@ -17,7 +17,7 @@ func TestServerRPCError(t *testing.T) {
 	}
 
 	raw := status.Error(codes.Internal, "boom")
-	if got := serverRPCError(raw); got != raw {
+	if got := serverRPCError(raw); !errors.Is(got, raw) {
 		t.Fatalf("serverRPCError(Internal) = %v, want original error", got)
 	}
 }

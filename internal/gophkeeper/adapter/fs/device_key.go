@@ -27,7 +27,7 @@ func LoadOrCreateDeviceKey() ([]byte, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if raw, err := os.ReadFile(path); err == nil {
+	if raw, err := fsutil.ReadFile(path); err == nil {
 		if len(raw) != 32 {
 			return nil, nil, errors.New("некорректный файл ключа устройства")
 		}
@@ -61,7 +61,7 @@ func LoadDevicePrivateKey() ([]byte, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := fsutil.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, nil, errors.New("сначала создайте файл-запрос на этом устройстве")

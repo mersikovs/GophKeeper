@@ -26,7 +26,7 @@ func EnsureDeviceID(userID int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if raw, err := os.ReadFile(path); err == nil {
+	if raw, err := fsutil.ReadFile(path); err == nil {
 		if id := strings.TrimSpace(string(raw)); id != "" {
 			return id, nil
 		}

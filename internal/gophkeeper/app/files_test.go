@@ -66,7 +66,7 @@ func TestFileServiceImport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open stored: %v", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var restored bytes.Buffer
 	if _, err := crypto.DecryptStream(symKey, f, &restored); err != nil {
 		t.Fatalf("DecryptStream: %v", err)
@@ -227,6 +227,7 @@ func TestFileServiceRestoreErrors(t *testing.T) {
 	}
 	mutate := func(t *testing.T, path string, fn func([]byte) []byte) {
 		t.Helper()
+		// #nosec G304 -- это не ввод пользователя, тестовая директория.
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("read encrypted file: %v", err)
@@ -394,6 +395,7 @@ func TestFileServiceImportRestoreRoundTrip(t *testing.T) {
 	if err := svc.Restore(context.Background(), file.StoredPath, dstPath, symKey); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
+	// #nosec G304 -- это не ввод пользователя, тестовая директория.
 	got, err := os.ReadFile(dstPath)
 	if err != nil {
 		t.Fatalf("read restored: %v", err)

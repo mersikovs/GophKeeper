@@ -27,7 +27,7 @@ func TestProtectSymKey(t *testing.T) {
 		},
 		{
 			name:     "unicode password",
-			password: "пароль-🔐",
+			password: "пароль-🔐", // #nosec G101 -- тестовые данные, не секреты
 			symKey:   bytes.Repeat([]byte{0x03}, 32),
 		},
 	}

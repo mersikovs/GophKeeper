@@ -18,6 +18,7 @@ import (
 	"charm.land/huh/v2"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/app"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
+	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 	"github.com/mersikovs/GophKeeper/internal/shared/paths"
 )
 
@@ -76,12 +77,12 @@ func Run(version string, st Store, remote Remote, devices Devices, codec app.Cod
 		return fmt.Errorf("ошибка каталога приложения: %w", err)
 	}
 	logPath := filepath.Join(appDir, "app.log")
-	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+	f, err := fsutil.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		return fmt.Errorf("не удалось открыть журнал приложения: %w", err)
 	}
 	_ = os.Chmod(logPath, 0600)
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	log.SetOutput(f)
 	log.SetPrefix("app ")

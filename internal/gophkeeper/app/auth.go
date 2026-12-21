@@ -147,27 +147,31 @@ func (a *Auth) Login(ctx context.Context, login, password string) (LoginResult, 
 	var notice LoginNotice
 	var noticeErr error
 	if u.ServerUserID != 0 {
-		if newToken, _, serr := a.server.Login(ctx, login, password); serr == nil {
+		newToken, _, serr := a.server.Login(ctx, login, password)
+		switch {
+		case serr == nil:
 			token = newToken
-		} else if errors.Is(serr, ErrServerUnavailable) {
+		case errors.Is(serr, ErrServerUnavailable):
 			notice = LoginNoticeServerUnavailable
-		} else if errors.Is(serr, ErrServerAuthFailed) {
+		case errors.Is(serr, ErrServerAuthFailed):
 			notice = LoginNoticeServerPasswordMismatch
-		} else {
+		default:
 			notice = LoginNoticeServerLoginError
 			noticeErr = serr
 		}
 	} else {
-		if newToken, uid, serr := a.server.Register(ctx, login, password); serr == nil {
+		newToken, uid, serr := a.server.Register(ctx, login, password)
+		switch {
+		case serr == nil:
 			u.ServerUserID = uid
 			token = newToken
 			if err := a.users.SetServerUserID(ctx, u.ID, uid); err != nil {
 				slog.Warn("set server user id failed", "err", err)
 			}
 			notice = LoginNoticeAccountBound
-		} else if errors.Is(serr, ErrServerUnavailable) {
+		case errors.Is(serr, ErrServerUnavailable):
 			notice = LoginNoticeServerUnavailable
-		} else {
+		default:
 			notice = LoginNoticeAccountBindFailed
 			noticeErr = serr
 		}

@@ -25,7 +25,7 @@ var (
 func serverRPCError(err error) error {
 	code := status.Code(err)
 	if code == codes.Unavailable || code == codes.DeadlineExceeded {
-		return fmt.Errorf("%w: %v", ErrServerUnavailable, err)
+		return fmt.Errorf("%w: %w", ErrServerUnavailable, err)
 	}
 	return err
 }

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/transfer"
@@ -129,7 +128,7 @@ func (s *TransferService) Import(ctx context.Context, transferPath, password str
 	}
 	recipientFingerprint := transfer.Fingerprint(pub)
 
-	rawFile, err := os.ReadFile(transferPath)
+	rawFile, err := fsutil.ReadFile(transferPath)
 	if err != nil {
 		return "", fmt.Errorf("не удалось прочитать файл переноса %s: %w", transferPath, err)
 	}

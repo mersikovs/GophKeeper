@@ -6,17 +6,31 @@ import (
 	"errors"
 )
 
-const fingerprintLen = 16
+const (
+	fingerprintLen = 16
+	maxEncLen      = 0xffff
+)
 
 var magic = []byte("GKT1")
 
-func aad(enc []byte, recipientFingerprint string) []byte {
+func appendEncLen(dst, enc []byte) ([]byte, error) {
+	n := len(enc)
+	if n == 0 || n > maxEncLen {
+		return nil, errors.New("некорректная длина зашифрованного ключа")
+	}
+	return binary.BigEndian.AppendUint16(dst, uint16(n)), nil
+}
+
+func aad(enc []byte, recipientFingerprint string) ([]byte, error) {
 	aad := make([]byte, 0, len(magic)+2+len(enc)+len(recipientFingerprint))
 	aad = append(aad, magic...)
-	aad = binary.BigEndian.AppendUint16(aad, uint16(len(enc)))
+	aad, err := appendEncLen(aad, enc)
+	if err != nil {
+		return nil, err
+	}
 	aad = append(aad, enc...)
 	aad = append(aad, []byte(recipientFingerprint)...)
-	return aad
+	return aad, nil
 }
 
 type parsedFile struct {
@@ -29,12 +43,12 @@ func buildFile(enc []byte, recipientFingerprint string, ciphertext []byte) ([]by
 	if len(recipientFingerprint) != fingerprintLen {
 		return nil, errors.New("некорректный fingerprint получателя")
 	}
-	if len(enc) == 0 || len(enc) > 0xffff {
-		return nil, errors.New("некорректная длина зашифрованного ключа")
-	}
 	fileData := make([]byte, 0, len(magic)+2+fingerprintLen+len(enc)+len(ciphertext))
 	fileData = append(fileData, magic...)
-	fileData = binary.BigEndian.AppendUint16(fileData, uint16(len(enc)))
+	fileData, err := appendEncLen(fileData, enc)
+	if err != nil {
+		return nil, err
+	}
 	fileData = append(fileData, []byte(recipientFingerprint)...)
 	fileData = append(fileData, enc...)
 	fileData = append(fileData, ciphertext...)

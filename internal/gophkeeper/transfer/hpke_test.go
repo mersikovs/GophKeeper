@@ -152,6 +152,7 @@ func TestOpenHeaderTampering(t *testing.T) {
 	tamperEncLen := func(delta int) func([]byte) []byte {
 		return func(data []byte) []byte {
 			length := binary.BigEndian.Uint16(data[4:6])
+			//nolint:gosec // тест намеренно искажает поле длины
 			binary.BigEndian.PutUint16(data[4:6], uint16(int(length)+delta))
 			return data
 		}

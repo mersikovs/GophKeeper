@@ -5,6 +5,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"testing"
+
+	"golang.org/x/crypto/chacha20poly1305"
 )
 
 func TestEncryptDecryptStreamRoundTrip(t *testing.T) {
@@ -27,6 +29,23 @@ func TestEncryptDecryptStreamRoundTrip(t *testing.T) {
 	}
 	if n != int64(len(plain)) || !bytes.Equal(dec.Bytes(), plain) {
 		t.Fatalf("DecryptStream mismatch: n=%d, len=%d", n, dec.Len())
+	}
+}
+
+func TestWriteChunkTooLarge(t *testing.T) {
+	key := bytes.Repeat([]byte{7}, KeyLen)
+	aead, err := chacha20poly1305.NewX(key)
+	if err != nil {
+		t.Fatalf("NewX: %v", err)
+	}
+
+	var out bytes.Buffer
+	err = writeChunk(&out, aead, make([]byte, ChunkSize+1), chunkAAD(0, false))
+	if !errors.Is(err, ErrChunkTooLarge) {
+		t.Fatalf("writeChunk error = %v, want %v", err, ErrChunkTooLarge)
+	}
+	if out.Len() != 0 {
+		t.Fatalf("writeChunk wrote %d bytes, want 0", out.Len())
 	}
 }
 

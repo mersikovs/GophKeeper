@@ -225,13 +225,13 @@ func TestEntryServiceCreateCanceledAndEmptyMetadata(t *testing.T) {
 	}{
 		{
 			name:         "nil metadata",
-			ctx:          func() context.Context { return context.Background() },
+			ctx:          context.Background,
 			meta:         nil,
 			wantActivity: true,
 		},
 		{
 			name:         "empty metadata map",
-			ctx:          func() context.Context { return context.Background() },
+			ctx:          context.Background,
 			meta:         map[string]string{},
 			wantActivity: true,
 		},
@@ -380,13 +380,13 @@ func TestEntryServiceUpdateEdgeCases(t *testing.T) {
 	}{
 		{
 			name:       "encryption error",
-			ctx:        func() context.Context { return context.Background() },
+			ctx:        context.Background,
 			symKey:     []byte{1, 2, 3},
 			wantAnyErr: true,
 		},
 		{
 			name:         "activity error is best effort",
-			ctx:          func() context.Context { return context.Background() },
+			ctx:          context.Background,
 			symKey:       testSymKey(),
 			activityErr:  errors.New("activity failed"),
 			wantUpdated:  true,
@@ -412,15 +412,16 @@ func TestEntryServiceUpdateEdgeCases(t *testing.T) {
 			err := NewEntryService(entries, activity, testCodec()).Update(
 				tt.ctx(), 7, 42, domain.KindText, "new-title", payload, meta, tt.symKey,
 			)
-			if tt.wantAnyErr {
+			switch {
+			case tt.wantAnyErr:
 				if err == nil {
 					t.Fatal("expected encryption error")
 				}
-			} else if tt.wantErr != nil {
+			case tt.wantErr != nil:
 				if !errors.Is(err, tt.wantErr) {
 					t.Fatalf("err = %v, want %v", err, tt.wantErr)
 				}
-			} else if err != nil {
+			case err != nil:
 				t.Fatalf("Update: %v", err)
 			}
 			if entries.updateCalled != tt.wantUpdated {
@@ -487,14 +488,14 @@ func TestEntryServiceDeleteEdgeCases(t *testing.T) {
 	}{
 		{
 			name:             "activity error is best effort",
-			ctx:              func() context.Context { return context.Background() },
+			ctx:              context.Background,
 			activityErr:      errors.New("activity failed"),
 			wantDeleteCalled: true,
 			wantActivity:     true,
 		},
 		{
 			name:             "entry not found error is propagated",
-			ctx:              func() context.Context { return context.Background() },
+			ctx:              context.Background,
 			deleteErr:        domain.ErrEntryNotFound,
 			wantErr:          domain.ErrEntryNotFound,
 			wantDeleteCalled: true,

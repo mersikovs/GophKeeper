@@ -51,7 +51,7 @@ func WriteFileAtomic(path string, perm os.FileMode, write func(io.Writer) error)
 	}
 	committed = true
 
-	if dirFile, err := os.Open(dir); err == nil {
+	if dirFile, err := Open(dir); err == nil {
 		_ = dirFile.Sync()
 		_ = dirFile.Close()
 	}

@@ -37,7 +37,7 @@ func main() {
 	}
 }
 
-func run() error {
+func run() (err error) {
 	bi := buildinfo.NewBuildInfo(buildVersion, buildDate, buildCommit)
 
 	configPath, err := paths.ConfigPath()
@@ -64,7 +64,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("ошибка блокировки: %w", err)
 	}
-	defer lock.Release()
+	defer func() { err = errors.Join(err, lock.Release()) }()
 
 	if err := clipboard.Init(); err != nil {
 		fmt.Fprintf(os.Stderr, "буфер обмена недоступен, копирование и вставка отключены: %v\n", err)
@@ -78,7 +78,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer st.Close()
+	defer func() { err = errors.Join(err, st.Close()) }()
 
 	if dir, err := paths.AppDir(); err == nil {
 		if removed, err := fsutil.CleanupAtomicTempFiles(dir); err != nil {
@@ -92,7 +92,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer client.Close()
+	defer func() {
+		if cerr := client.Close(); cerr != nil {
+			fmt.Fprintf(os.Stderr, "не удалось закрыть gRPC-соединение: %v\n", cerr)
+		}
+	}()
 
 	return ui.Run(bi.String(), st, client, fs.Devices{}, protocodec.Codec{})
 }

@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/mersikovs/GophKeeper/internal/server/adapter/grpc"
+	grpcadapter "github.com/mersikovs/GophKeeper/internal/server/adapter/grpc"
 )
 
 func startPendingLoginGC(ctx context.Context, authService *grpcadapter.AuthService) <-chan struct{} {

@@ -24,7 +24,7 @@ func (s *Store) ListActivities(ctx context.Context, userID int64) ([]storage.Act
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []storage.Activity
 	for rows.Next() {

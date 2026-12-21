@@ -64,7 +64,7 @@ func (s *Store) ListEntries(ctx context.Context, userID int64) ([]storage.Entry,
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []storage.Entry
 	for rows.Next() {

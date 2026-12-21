@@ -9,6 +9,7 @@ import (
 	"time"
 
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
+	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -18,11 +19,11 @@ const blobChunkSize = 256 * 1024
 // UploadBlob отправляет локальный файл path на сервер как blob с таймаутом 1 час.
 // Файл читается и отправляется чанками по blobChunkSize
 func (c *Client) UploadBlob(ctx context.Context, token, blobID, path string) error {
-	f, err := os.Open(path)
+	f, err := fsutil.Open(path)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	ctx, cancel := context.WithTimeout(ctx, time.Hour)
 	defer cancel()
@@ -79,12 +80,12 @@ func (c *Client) DownloadBlob(ctx context.Context, token, blobID, finalPath stri
 		if st, err := os.Stat(partPath); err == nil {
 			offset = st.Size()
 		}
-		f, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+		f, err := fsutil.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 		if err != nil {
 			return err
 		}
-		downloadErr := func() error {
-			defer f.Close()
+		downloadErr := func() (err error) {
+			defer func() { err = errors.Join(err, f.Close()) }()
 			attemptCtx, cancel := context.WithTimeout(ctx, time.Hour)
 			defer cancel()
 			attemptCtx = authContext(attemptCtx, token)
@@ -100,7 +101,7 @@ func (c *Client) DownloadBlob(ctx context.Context, token, blobID, finalPath stri
 			}
 			for {
 				resp, err := stream.Recv()
-				if err == io.EOF {
+				if errors.Is(err, io.EOF) {
 					break
 				}
 				if err != nil {
