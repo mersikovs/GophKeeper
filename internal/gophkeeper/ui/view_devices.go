@@ -46,7 +46,8 @@ func (m model) viewDevices(b *strings.Builder) {
 		if i == m.deviceCursor {
 			b.WriteString(lipgloss.NewStyle().Reverse(true).Render("> " + line))
 		} else {
-			b.WriteString("  " + line)
+			b.WriteString("  ")
+			b.WriteString(line)
 		}
 		b.WriteString("\n")
 	}
