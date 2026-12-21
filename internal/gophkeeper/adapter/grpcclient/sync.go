@@ -5,11 +5,12 @@ import (
 	"errors"
 	"time"
 
-	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+
+	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 )
 
 const pullLimit = 100

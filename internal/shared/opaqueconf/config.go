@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/bytemare/opaque"
+
 	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 )
 

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	tc "github.com/testcontainers/testcontainers-go"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter/fs"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter/grpcclient"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter/protocodec"
@@ -16,7 +18,6 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/store"
 	"github.com/mersikovs/GophKeeper/internal/integration"
-	tc "github.com/testcontainers/testcontainers-go"
 )
 
 type snapshotRequestMsg struct {

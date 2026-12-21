@@ -228,6 +228,7 @@ func TestGRPCEndToEnd(t *testing.T) {
 		if err := client.DownloadBlob(ctx, token, blobID, downloadPath); err != nil {
 			t.Fatalf("DownloadBlob() error = %v", err)
 		}
+		// #nosec G304 -- это не ввод пользователя, тестовая директория.
 		got, err := os.ReadFile(downloadPath)
 		if err != nil {
 			t.Fatalf("read downloaded file: %v", err)
@@ -250,6 +251,7 @@ func TestGRPCEndToEnd(t *testing.T) {
 		if err := client.DownloadBlob(ctx, token, blobID, resumePath); err != nil {
 			t.Fatalf("resume DownloadBlob() error = %v", err)
 		}
+		// #nosec G304 -- это не ввод пользователя, тестовая директория.
 		resumed, err := os.ReadFile(resumePath)
 		if err != nil {
 			t.Fatalf("read resumed file: %v", err)

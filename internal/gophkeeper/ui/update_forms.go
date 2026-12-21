@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/app"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 	"github.com/mersikovs/GophKeeper/internal/shared/paths"

@@ -1,2 +1,2 @@
-// integtation отдельный пакет для интеграционных тестов
+// Package integtation отдельный пакет для интеграционных тестов
 package integration

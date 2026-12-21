@@ -8,10 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mersikovs/GophKeeper/internal/server/app"
-	"github.com/mersikovs/GophKeeper/internal/server/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/mersikovs/GophKeeper/internal/server/app"
+	"github.com/mersikovs/GophKeeper/internal/server/auth"
 )
 
 func captureLogs(t *testing.T) *bytes.Buffer {

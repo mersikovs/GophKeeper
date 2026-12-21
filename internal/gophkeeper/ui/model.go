@@ -5,6 +5,7 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	"charm.land/huh/v2"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/app"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 )

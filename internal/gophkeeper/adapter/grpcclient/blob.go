@@ -8,10 +8,11 @@ import (
 	"path/filepath"
 	"time"
 
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
-	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
+	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 )
 
 const blobChunkSize = 256 * 1024

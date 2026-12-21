@@ -6,11 +6,12 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/mersikovs/GophKeeper/internal/server/auth"
-	"github.com/mersikovs/GophKeeper/internal/server/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/mersikovs/GophKeeper/internal/server/auth"
+	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
 // SessionChecker проверяет сессию по хешу токена и возвращает её владельца.

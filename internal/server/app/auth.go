@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bytemare/opaque"
+
 	"github.com/mersikovs/GophKeeper/internal/server/auth"
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 	"github.com/mersikovs/GophKeeper/internal/shared/opaqueconf"

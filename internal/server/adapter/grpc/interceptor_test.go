@@ -7,12 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mersikovs/GophKeeper/internal/server/auth"
-	"github.com/mersikovs/GophKeeper/internal/server/domain"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+
+	"github.com/mersikovs/GophKeeper/internal/server/auth"
+	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
 type fakeSessionChecker struct {

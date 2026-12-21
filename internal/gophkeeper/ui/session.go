@@ -6,9 +6,10 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"golang.design/x/clipboard"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/app"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
-	"golang.design/x/clipboard"
 )
 
 const autoLockTimeout = 5 * time.Minute

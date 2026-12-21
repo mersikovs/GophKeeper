@@ -5,10 +5,11 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/mersikovs/GophKeeper/internal/server/app"
-	"github.com/mersikovs/GophKeeper/internal/server/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/mersikovs/GophKeeper/internal/server/app"
+	"github.com/mersikovs/GophKeeper/internal/server/auth"
 )
 
 // appStatusError преобразует ошибку приложения в gRPC-статус.

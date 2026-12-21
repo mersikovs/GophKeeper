@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
-	"github.com/mersikovs/GophKeeper/internal/server/auth"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
+	"github.com/mersikovs/GophKeeper/internal/server/auth"
 )
 
 type fakeUploadBlobStore struct {

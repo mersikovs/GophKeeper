@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"charm.land/huh/v2"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 )
 

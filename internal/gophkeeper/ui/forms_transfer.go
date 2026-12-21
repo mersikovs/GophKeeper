@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"charm.land/huh/v2"
+
 	"github.com/mersikovs/GophKeeper/internal/shared/paths"
 )
 

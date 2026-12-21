@@ -6,12 +6,13 @@ import (
 	"time"
 
 	"github.com/bytemare/opaque"
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
-	"github.com/mersikovs/GophKeeper/internal/server/app"
-	serverauth "github.com/mersikovs/GophKeeper/internal/server/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
+
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
+	"github.com/mersikovs/GophKeeper/internal/server/app"
+	serverauth "github.com/mersikovs/GophKeeper/internal/server/auth"
 )
 
 // AuthService — gRPC-адаптер сервиса аутентификации.

@@ -4,10 +4,11 @@ import (
 	"context"
 	"time"
 
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/keepalive"
+
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 )
 
 const (

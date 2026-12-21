@@ -8,15 +8,16 @@ import (
 	"path/filepath"
 	"time"
 
+	tc "github.com/testcontainers/testcontainers-go"
+	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"github.com/testcontainers/testcontainers-go/wait"
+	"google.golang.org/grpc"
+
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	grpcadapter "github.com/mersikovs/GophKeeper/internal/server/adapter/grpc"
 	minioadapter "github.com/mersikovs/GophKeeper/internal/server/adapter/minio"
 	postgresadapter "github.com/mersikovs/GophKeeper/internal/server/adapter/postgres"
 	"github.com/mersikovs/GophKeeper/internal/shared/opaqueconf"
-	tc "github.com/testcontainers/testcontainers-go"
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
-	"google.golang.org/grpc"
 )
 
 const (
@@ -28,6 +29,9 @@ const (
 	testBucket     = "gophkeeper-test-blobs"
 )
 
+// Stack — инфраструктура интеграционного теста: контейнеры PostgreSQL и
+// RustFS (S3-совместимое blob-хранилище) и адаптеры Store и Blobs поверх них.
+// Создаётся один раз через StartStack и закрывается в TestMain.
 type Stack struct {
 	pgContainer   *tcpostgres.PostgresContainer
 	blobContainer tc.Container
@@ -36,6 +40,8 @@ type Stack struct {
 	BlobEndpoint  string
 }
 
+// GRPCServer — тестовый gRPC-сервер на 127.0.0.1 со случайным портом и
+// временным каталогом ключей OPAQUE.
 type GRPCServer struct {
 	Addr   string
 	server *grpc.Server
@@ -43,6 +49,11 @@ type GRPCServer struct {
 	keyDir string
 }
 
+// StartStack запускает контейнеры PostgreSQL и RustFS, открывает подключение к
+// БД и создаёт адаптер объектного хранилища с тестовым bucket. Контекст
+// ограничивает время запуска. При ошибке уже запущенные ресурсы закрываются,
+// поэтому возвращённый Stack не требует закрытия.
+// Используется в requireSuite для однократной подготовки общей тестовой среды.
 func StartStack(ctx context.Context) (*Stack, error) {
 	pgContainer, err := tcpostgres.Run(ctx, "postgres:18-alpine",
 		tcpostgres.WithDatabase(testDBName),
@@ -146,6 +157,9 @@ func initBlobStore(ctx context.Context, endpoint string) (*minioadapter.Store, e
 	}
 }
 
+// Close закрывает подключение к БД и останавливает контейнеры RustFS и
+// PostgreSQL с общим таймаутом 30 секунд. Вызывается после завершения всех
+// тестов.
 func (s *Stack) Close() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -160,6 +174,10 @@ func (s *Stack) Close() {
 	}
 }
 
+// StartGRPCServer поднимает тестовый gRPC-сервер на 127.0.0.1 со случайным
+// портом: создаёт временный каталог и ключи OPAQUE, регистрирует сервисы Auth,
+// Ping, Sync и Blob с тем же Store и Blobs, что и у Stack. ttl задаёт срок
+// жизни сессий.
 func (s *Stack) StartGRPCServer(ttl time.Duration) (*GRPCServer, error) {
 	keyDir, err := os.MkdirTemp("", "gophkeeper-opaque-")
 	if err != nil {
@@ -198,6 +216,8 @@ func (s *Stack) StartGRPCServer(ttl time.Duration) (*GRPCServer, error) {
 	}, nil
 }
 
+// Close останавливает gRPC-сервер, закрывает listener и удаляет временный
+// каталог с ключами OPAQUE.
 func (s *GRPCServer) Close() {
 	if s.server != nil {
 		s.server.Stop()

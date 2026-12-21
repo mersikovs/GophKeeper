@@ -6,14 +6,15 @@ import (
 	"net"
 	"time"
 
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	grpcadapter "github.com/mersikovs/GophKeeper/internal/server/adapter/grpc"
 	minio "github.com/mersikovs/GophKeeper/internal/server/adapter/minio"
 	"github.com/mersikovs/GophKeeper/internal/server/adapter/postgres"
 	"github.com/mersikovs/GophKeeper/internal/server/config"
 	"github.com/mersikovs/GophKeeper/internal/shared/opaqueconf"
-	"google.golang.org/grpc/health"
-	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 // Run запускает gRPC-сервер GophKeeper со всеми зависимостями и блокируется до

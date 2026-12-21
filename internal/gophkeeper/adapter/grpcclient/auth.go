@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/app"
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	"github.com/mersikovs/GophKeeper/internal/shared/opaqueconf"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (

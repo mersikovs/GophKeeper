@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter/grpcclient"
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	tc "github.com/testcontainers/testcontainers-go"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+
+	"github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter/grpcclient"
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 )
 
 var (

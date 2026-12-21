@@ -2,9 +2,10 @@
 package protocodec
 
 import (
+	"google.golang.org/protobuf/proto"
+
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
-	"google.golang.org/protobuf/proto"
 )
 
 // Codec сериализует доменные структуры клиента в protobuf и обратно.

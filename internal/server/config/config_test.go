@@ -24,6 +24,7 @@ var configEnvKeys = []string{
 }
 
 func TestLoad(t *testing.T) {
+	// #nosec G101 -- тестовые данные, не секреты
 	required := map[string]string{
 		"GK_DATABASE_URL":     "postgres://u:p@localhost:5432/gk",
 		"GK_MINIO_ACCESS_KEY": "access",
@@ -39,6 +40,7 @@ func TestLoad(t *testing.T) {
 		{
 			name: "defaults",
 			env:  required,
+			// #nosec G101 -- тестовые данные, не секреты
 			want: Config{
 				GRPCAddr:          ":50051",
 				DatabaseURL:       "postgres://u:p@localhost:5432/gk",
@@ -57,6 +59,7 @@ func TestLoad(t *testing.T) {
 		},
 		{
 			name: "custom values",
+			// #nosec G101 -- тестовые данные, не секреты
 			env: map[string]string{
 				"GK_GRPC_ADDR":             ":60051",
 				"GK_DATABASE_URL":          "postgres://u:p@db:5432/custom",
@@ -72,6 +75,7 @@ func TestLoad(t *testing.T) {
 				"GK_SESSION_TTL":           "2h",
 				"GK_OPAQUE_KEY_PATH":       "/app/keys/opaque.key",
 			},
+			// #nosec G101 -- тестовые данные, не секреты
 			want: Config{
 				GRPCAddr:          ":60051",
 				DatabaseURL:       "postgres://u:p@db:5432/custom",

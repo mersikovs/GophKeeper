@@ -7,8 +7,9 @@ import (
 	"testing"
 	"time"
 
-	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	"google.golang.org/grpc"
+
+	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 )
 
 type countingListener struct {

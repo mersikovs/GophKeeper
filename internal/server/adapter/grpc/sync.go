@@ -3,12 +3,13 @@ package grpcadapter
 import (
 	"context"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
 	"github.com/mersikovs/GophKeeper/internal/server/app"
 	"github.com/mersikovs/GophKeeper/internal/server/auth"
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // SyncService — gRPC-адаптер синхронизации: принимает изменения и отдаёт

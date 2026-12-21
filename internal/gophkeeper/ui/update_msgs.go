@@ -7,8 +7,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 	"golang.design/x/clipboard"
+
+	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 )
 
 func (m model) handleMsg(msg tea.Msg) (model, tea.Cmd, bool) {

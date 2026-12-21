@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
