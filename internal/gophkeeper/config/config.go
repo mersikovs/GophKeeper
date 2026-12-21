@@ -20,15 +20,21 @@ const (
 	defaultServerAddr = "127.0.0.1:50051"
 	envConfigPath     = "GK_CONFIG"
 	envServerAddr     = "GK_SERVER_ADDR"
+	envTLS            = "GK_TLS"
+	envCAFile         = "GK_CA_FILE"
 )
 
 // Config — настройки клиента.
 type Config struct {
 	ServerAddr string
+	TLS        bool
+	CAFile     string
 }
 
 type fileConfig struct {
 	ServerAddr *string `json:"server_address"`
+	TLS        *bool   `json:"tls"`
+	CAFile     *string `json:"ca_file"`
 }
 
 // Parse собирает конфигурацию клиента из флагов, переменных окружения и
@@ -43,8 +49,12 @@ func Parse(args []string, getenv func(string) string, defaultPath string, output
 
 	var configPath string
 	var serverAddr string
+	var caFile string
+	var tlsEnabled bool
 	fs.StringVar(&configPath, "config", "", "путь к JSON-файлу конфигурации")
 	fs.StringVar(&serverAddr, "server", "", "адрес gRPC-сервера (host:port)")
+	fs.BoolVar(&tlsEnabled, "tls", true, "использовать TLS для подключения к серверу")
+	fs.StringVar(&caFile, "ca-file", "", "путь к PEM-сертификату CA")
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -76,7 +86,7 @@ func Parse(args []string, getenv func(string) string, defaultPath string, output
 		explicitPath = true
 	}
 
-	cfg := Config{ServerAddr: defaultServerAddr}
+	cfg := Config{ServerAddr: defaultServerAddr, TLS: true}
 	if path != "" {
 		fileCfg, found, err := readFile(path)
 		if err != nil {
@@ -85,13 +95,34 @@ func Parse(args []string, getenv func(string) string, defaultPath string, output
 		if !found && explicitPath {
 			return Config{}, fmt.Errorf("файл конфигурации %q не найден", path)
 		}
-		if found && fileCfg.ServerAddr != nil {
-			cfg.ServerAddr = *fileCfg.ServerAddr
+		if found {
+			if fileCfg.ServerAddr != nil {
+				cfg.ServerAddr = *fileCfg.ServerAddr
+			}
+			if fileCfg.TLS != nil {
+				cfg.TLS = *fileCfg.TLS
+			}
+			if fileCfg.CAFile != nil {
+				if strings.TrimSpace(*fileCfg.CAFile) == "" {
+					return Config{}, errors.New("путь к CA-сертификату не может быть пустым")
+				}
+				cfg.CAFile = *fileCfg.CAFile
+			}
 		}
 	}
 
 	if v := getenv(envServerAddr); v != "" {
 		cfg.ServerAddr = v
+	}
+	if v := getenv(envTLS); v != "" {
+		parsed, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("некорректное значение %s: %w", envTLS, err)
+		}
+		cfg.TLS = parsed
+	}
+	if v := getenv(envCAFile); v != "" {
+		cfg.CAFile = v
 	}
 	if setFlags["server"] {
 		if serverAddr == "" {
@@ -99,9 +130,21 @@ func Parse(args []string, getenv func(string) string, defaultPath string, output
 		}
 		cfg.ServerAddr = serverAddr
 	}
+	if setFlags["tls"] {
+		cfg.TLS = tlsEnabled
+	}
+	if setFlags["ca-file"] {
+		if strings.TrimSpace(caFile) == "" {
+			return Config{}, errors.New("путь к CA-сертификату не может быть пустым")
+		}
+		cfg.CAFile = caFile
+	}
 
 	if err := validateServerAddr(cfg.ServerAddr); err != nil {
 		return Config{}, err
+	}
+	if !cfg.TLS && cfg.CAFile != "" {
+		return Config{}, errors.New("ca_file задан, но TLS отключён")
 	}
 	return cfg, nil
 }

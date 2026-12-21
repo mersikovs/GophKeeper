@@ -39,12 +39,12 @@ func TestUIConflictResolution(t *testing.T) {
 	}
 	t.Cleanup(srv.Close)
 
-	clientA, err := grpcclient.New(srv.Addr)
+	clientA, err := grpcclient.New(srv.Addr, grpcclient.Options{})
 	if err != nil {
 		t.Fatalf("grpcclient.New(A) error = %v", err)
 	}
 	t.Cleanup(func() { _ = clientA.Close() })
-	clientB, err := grpcclient.New(srv.Addr)
+	clientB, err := grpcclient.New(srv.Addr, grpcclient.Options{})
 	if err != nil {
 		t.Fatalf("grpcclient.New(B) error = %v", err)
 	}

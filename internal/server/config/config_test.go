@@ -21,6 +21,8 @@ var configEnvKeys = []string{
 	"GK_DB_MAX_CONN_IDLE_TIME",
 	"GK_SESSION_TTL",
 	"GK_OPAQUE_KEY_PATH",
+	"GK_TLS_CERT",
+	"GK_TLS_KEY",
 }
 
 func TestLoad(t *testing.T) {
@@ -74,6 +76,8 @@ func TestLoad(t *testing.T) {
 				"GK_DB_MAX_CONN_IDLE_TIME": "10m",
 				"GK_SESSION_TTL":           "2h",
 				"GK_OPAQUE_KEY_PATH":       "/app/keys/opaque.key",
+				"GK_TLS_CERT":              "/app/certs/server.crt",
+				"GK_TLS_KEY":               "/app/certs/server.key",
 			},
 			// #nosec G101 -- тестовые данные, не секреты
 			want: Config{
@@ -90,6 +94,8 @@ func TestLoad(t *testing.T) {
 				MinioUseSSL:       true,
 				SessionTTL:        2 * time.Hour,
 				OpaqueKeyPath:     "/app/keys/opaque.key",
+				TLSCert:           "/app/certs/server.crt",
+				TLSKey:            "/app/certs/server.key",
 			},
 		},
 		{
@@ -161,6 +167,16 @@ func TestLoad(t *testing.T) {
 			name:    "non-positive conn idle time",
 			env:     mergeEnv(required, map[string]string{"GK_DB_MAX_CONN_IDLE_TIME": "0s"}),
 			wantErr: "GK_DB_MAX_CONN_IDLE_TIME must be positive",
+		},
+		{
+			name:    "tls cert without key",
+			env:     mergeEnv(required, map[string]string{"GK_TLS_CERT": "/certs/server.crt"}),
+			wantErr: "GK_TLS_CERT and GK_TLS_KEY must be set together",
+		},
+		{
+			name:    "tls key without cert",
+			env:     mergeEnv(required, map[string]string{"GK_TLS_KEY": "/certs/server.key"}),
+			wantErr: "GK_TLS_CERT and GK_TLS_KEY must be set together",
 		},
 	}
 

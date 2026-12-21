@@ -24,6 +24,8 @@ type Config struct {
 	MinioUseSSL       bool
 	SessionTTL        time.Duration
 	OpaqueKeyPath     string
+	TLSCert           string
+	TLSKey            string
 }
 
 // Load читает конфигурацию сервера из переменных окружения и проверяет её.
@@ -42,6 +44,8 @@ func Load() (Config, error) {
 		MinioSecretKey: os.Getenv("GK_MINIO_SECRET_KEY"),
 		MinioBucket:    getEnv("GK_MINIO_BUCKET", "gophkeeper-blobs"),
 		OpaqueKeyPath:  getEnv("GK_OPAQUE_KEY_PATH", "opaque_server.key"),
+		TLSCert:        os.Getenv("GK_TLS_CERT"),
+		TLSKey:         os.Getenv("GK_TLS_KEY"),
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("GK_DATABASE_URL is required")
@@ -81,6 +85,9 @@ func Load() (Config, error) {
 	}
 	if cfg.DBMaxConnIdleTime <= 0 {
 		return Config{}, fmt.Errorf("GK_DB_MAX_CONN_IDLE_TIME must be positive")
+	}
+	if (cfg.TLSCert == "") != (cfg.TLSKey == "") {
+		return Config{}, fmt.Errorf("GK_TLS_CERT and GK_TLS_KEY must be set together")
 	}
 	return cfg, nil
 }

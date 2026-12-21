@@ -23,6 +23,97 @@ func TestParseDefaultsWhenFileIsMissing(t *testing.T) {
 	if cfg.ServerAddr != testDefaultAddr {
 		t.Fatalf("ServerAddr = %q, want %q", cfg.ServerAddr, testDefaultAddr)
 	}
+	if !cfg.TLS {
+		t.Fatal("TLS = false, want true by default")
+	}
+	if cfg.CAFile != "" {
+		t.Fatalf("CAFile = %q, want empty", cfg.CAFile)
+	}
+}
+
+func TestParseTLSPrecedence(t *testing.T) {
+	dir := t.TempDir()
+	defaultPath := writeConfig(t, dir, "config.json",
+		`{"server_address":"file.lan:50051","tls":true,"ca_file":"file-ca.pem"}`)
+	tests := []struct {
+		name       string
+		args       []string
+		env        map[string]string
+		wantTLS    bool
+		wantCAFile string
+	}{
+		{
+			name:       "file",
+			wantTLS:    true,
+			wantCAFile: "file-ca.pem",
+		},
+		{
+			name:       "env overrides file",
+			env:        map[string]string{envTLS: "true", envCAFile: "env-ca.pem"},
+			wantTLS:    true,
+			wantCAFile: "env-ca.pem",
+		},
+		{
+			name:       "flag overrides env and file",
+			args:       []string{"--tls=true", "--ca-file", "flag-ca.pem"},
+			env:        map[string]string{envTLS: "false", envCAFile: "env-ca.pem"},
+			wantTLS:    true,
+			wantCAFile: "flag-ca.pem",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := Parse(tt.args, env(tt.env), defaultPath, nil)
+			if err != nil {
+				t.Fatalf("Parse() error = %v", err)
+			}
+			if cfg.TLS != tt.wantTLS {
+				t.Fatalf("TLS = %v, want %v", cfg.TLS, tt.wantTLS)
+			}
+			if cfg.CAFile != tt.wantCAFile {
+				t.Fatalf("CAFile = %q, want %q", cfg.CAFile, tt.wantCAFile)
+			}
+		})
+	}
+}
+
+func TestParseTLSDisabledExplicitly(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		env     map[string]string
+		content string
+	}{
+		{
+			name:    "json",
+			content: `{"tls":false}`,
+		},
+		{
+			name: "env",
+			env:  map[string]string{envTLS: "false"},
+		},
+		{
+			name: "flag",
+			args: []string{"--tls=false"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := ""
+			if tt.content != "" {
+				path = writeConfig(t, t.TempDir(), "config.json", tt.content)
+			}
+			cfg, err := Parse(tt.args, env(tt.env), path, nil)
+			if err != nil {
+				t.Fatalf("Parse() error = %v", err)
+			}
+			if cfg.TLS {
+				t.Fatal("TLS = true, want false")
+			}
+		})
+	}
 }
 
 func TestParsePrecedence(t *testing.T) {
@@ -155,6 +246,26 @@ func TestParseErrors(t *testing.T) {
 			args:    []string{"extra"},
 			wantErr: "неожиданные аргументы",
 		},
+		{
+			name:    "invalid tls env",
+			env:     map[string]string{envTLS: "maybe"},
+			wantErr: "некорректное значение GK_TLS",
+		},
+		{
+			name:    "empty ca file flag",
+			args:    []string{"--ca-file", ""},
+			wantErr: "путь к CA-сертификату не может быть пустым",
+		},
+		{
+			name:    "empty ca file json",
+			content: `{"server_address":"gk.lan:50051","ca_file":""}`,
+			wantErr: "путь к CA-сертификату не может быть пустым",
+		},
+		{
+			name:    "ca file with tls disabled",
+			content: `{"server_address":"gk.lan:50051","tls":false,"ca_file":"ca.pem"}`,
+			wantErr: "ca_file задан, но TLS отключён",
+		},
 	}
 
 	for _, tt := range tests {
@@ -180,7 +291,8 @@ func TestParseHelp(t *testing.T) {
 	if !errors.Is(err, flag.ErrHelp) {
 		t.Fatalf("Parse() error = %v, want flag.ErrHelp", err)
 	}
-	if !strings.Contains(out.String(), "-config") || !strings.Contains(out.String(), "-server") {
+	if !strings.Contains(out.String(), "-config") || !strings.Contains(out.String(), "-server") ||
+		!strings.Contains(out.String(), "-tls") || !strings.Contains(out.String(), "-ca-file") {
 		t.Fatalf("help output = %q, want flags", out.String())
 	}
 }

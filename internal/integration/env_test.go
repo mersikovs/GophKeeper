@@ -57,7 +57,7 @@ func (s *Stack) newGRPCClient(t *testing.T, ttl time.Duration) (*grpcclient.Clie
 	if err != nil {
 		t.Fatalf("start grpc server: %v", err)
 	}
-	client, err := grpcclient.New(srv.Addr)
+	client, err := grpcclient.New(srv.Addr, grpcclient.Options{})
 	if err != nil {
 		srv.Close()
 		t.Fatalf("new client: %v", err)

@@ -51,7 +51,14 @@ func Run(ctx context.Context, cfg config.Config) error {
 		}
 	}()
 
-	grpcServer := grpcadapter.NewServer(st)
+	grpcServer, err := grpcadapter.NewServer(st, grpcadapter.Options{
+		TLSCertFile: cfg.TLSCert,
+		TLSKeyFile:  cfg.TLSKey,
+	})
+	if err != nil {
+		slog.Error("failed to create grpc server", "err", err)
+		return err
+	}
 
 	opaqueKeys, err := opaqueconf.LoadOrCreateServerKeyMaterial(cfg.OpaqueKeyPath)
 	if err != nil {

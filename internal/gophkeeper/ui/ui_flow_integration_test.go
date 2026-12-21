@@ -133,7 +133,7 @@ func TestUILoginCreateEntryList(t *testing.T) {
 	}
 	t.Cleanup(srv.Close)
 
-	client, err := grpcclient.New(srv.Addr)
+	client, err := grpcclient.New(srv.Addr, grpcclient.Options{})
 	if err != nil {
 		t.Fatalf("grpcclient.New() error = %v", err)
 	}

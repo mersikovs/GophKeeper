@@ -199,7 +199,12 @@ func (s *Stack) StartGRPCServer(ttl time.Duration) (*GRPCServer, error) {
 		_ = os.RemoveAll(keyDir)
 		return nil, fmt.Errorf("listen: %w", err)
 	}
-	srv := grpcadapter.NewServer(s.Store)
+	srv, err := grpcadapter.NewServer(s.Store, grpcadapter.Options{})
+	if err != nil {
+		_ = lis.Close()
+		_ = os.RemoveAll(keyDir)
+		return nil, fmt.Errorf("new grpc server: %w", err)
+	}
 	pb.RegisterAuthServiceServer(srv, authService)
 	pb.RegisterPingServiceServer(srv, grpcadapter.NewPingService())
 	pb.RegisterSyncServiceServer(srv, grpcadapter.NewSyncService(s.Store, s.Store, s.Blobs))

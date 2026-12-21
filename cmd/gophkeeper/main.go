@@ -88,7 +88,10 @@ func run() (err error) {
 		}
 	}
 
-	client, err := grpcclient.New(cfg.ServerAddr)
+	client, err := grpcclient.New(cfg.ServerAddr, grpcclient.Options{
+		TLS:    cfg.TLS,
+		CAFile: cfg.CAFile,
+	})
 	if err != nil {
 		return err
 	}
