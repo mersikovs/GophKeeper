@@ -1,0 +1,4 @@
+{
+  "server_address": "gophkeeper.lan:50051",
+  "tls": true
+}

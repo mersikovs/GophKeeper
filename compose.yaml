@@ -1,0 +1,116 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gophkeeper}
+      POSTGRES_USER: ${POSTGRES_USER:-gophkeeper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gophkeeper-dev-password}
+    volumes:
+      - pgdata18:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-gophkeeper} -d ${POSTGRES_DB:-gophkeeper}",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    ports:
+      - "5432:5432"
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER:-gophkeeper}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-gophkeeper-dev-password}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+      RUSTFS_OBS_LOG_DIRECTORY: "/data/logs"
+    volumes:
+      - rustfsdata:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    environment:
+      GK_GRPC_ADDR: ":50051"
+      GK_DATABASE_URL: "postgres://${POSTGRES_USER:-gophkeeper}:${POSTGRES_PASSWORD:-gophkeeper-dev-password}@postgres:5432/${POSTGRES_DB:-gophkeeper}?sslmode=disable"
+      GK_MINIO_ENDPOINT: "rustfs:9000"
+      GK_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-gophkeeper}
+      GK_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-gophkeeper-dev-password}
+      GK_MINIO_BUCKET: ${GK_MINIO_BUCKET:-gophkeeper-blobs}
+      GK_MINIO_USE_SSL: "false"
+      GK_SESSION_TTL: ${GK_SESSION_TTL:-2h}
+      GK_OPAQUE_KEY_PATH: "/app/data/opaque_server.key"
+      GK_TLS_CERT: "/certs/server.crt"
+      GK_TLS_KEY: "/certs/server.key"
+    volumes:
+      - serverdata:/app/data
+      - ./certs:/certs:ro
+    ports:
+      - "50051:50051"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "grpc_health_probe",
+          "-addr=127.0.0.1:50051",
+          "-tls",
+          "-tls-server-name=localhost",
+          "-tls-ca-cert=/certs/server.crt",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  client:
+    profiles: ["client"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: client
+    restart: "no"
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      GK_SERVER_ADDR: "server:50051"
+      GK_TLS: "true"
+      GK_CA_FILE: "/certs/server.crt"
+    volumes:
+      - clientdata:/home/app/.gophkeeper
+      - ./tmp/shared:/shared
+      - ./certs:/certs:ro
+    stdin_open: true
+    tty: true
+
+volumes:
+  pgdata18:
+  rustfsdata:
+  serverdata:
+  clientdata:

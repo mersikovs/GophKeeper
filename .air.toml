@@ -1,0 +1,29 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  bin = "./tmp/server"
+  cmd = "go build -o ./tmp/server ./cmd/server"
+  delay = 1000
+  exclude_dir = ["assets", "tmp", "vendor", "testdata", ".git", "bin", "data", "restored"]
+  exclude_regex = ["_test\\.go"]
+  include_dir = ["cmd/server", "internal/server", "internal/gophkeeper/proto", "internal/shared"]
+  include_ext = ["go", "sql", "proto"]
+  kill_delay = "500ms"
+  log = "build-errors.log"
+  poll = true
+  poll_interval = 2000
+  send_interrupt = true
+  stop_on_error = true
+
+[log]
+  color = "yellow"
+  main_only = false
+  time = false
+
+[misc]
+  clean_on_exit = true
+
+[screen]
+  clear_on_rebuild = false
+  keep_scroll = true

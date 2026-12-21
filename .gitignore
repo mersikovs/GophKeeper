@@ -36,6 +36,9 @@ build-errors.log
 # air build artifacts
 tmp/
 
+# local dev TLS certificates
+certs/
+
 # Editor/IDE
 # .idea/
 # .vscode/
