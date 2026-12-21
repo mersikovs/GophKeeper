@@ -8,6 +8,7 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
+// PushChanges применяет пакет изменений пользователя в одной транзакции
 func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change) ([]PushResult, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -99,6 +100,8 @@ func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change)
 	return results, nil
 }
 
+// PullChanges возвращает записи пользователя с change_seq больше sinceSeq в
+// порядке возрастания change_seq.
 func (s *Store) PullChanges(ctx context.Context, userID, sinceSeq int64, limit int) ([]Record, int64, error) {
 	if limit <= 0 {
 		limit = 100
@@ -135,6 +138,7 @@ func (s *Store) PullChanges(ctx context.Context, userID, sinceSeq int64, limit i
 	return records, nextSeq, nil
 }
 
+// GetSyncState возвращает статистику пользователя
 func (s *Store) GetSyncState(ctx context.Context, userID, sinceSeq int64) (active, total, latestSeq, changesSince int64, err error) {
 	err = s.pool.QueryRow(ctx,
 		`SELECT
@@ -149,6 +153,7 @@ func (s *Store) GetSyncState(ctx context.Context, userID, sinceSeq int64) (activ
 	return
 }
 
+// DeleteRetiredTombstones удаляет удалённые записи (deleted = TRUE)
 func (s *Store) DeleteRetiredTombstones(ctx context.Context, userID, minSeq int64) error {
 	_, err := s.pool.Exec(ctx,
 		`DELETE FROM sync_records

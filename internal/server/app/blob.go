@@ -9,15 +9,19 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
+// Blob — прикладной сервис файлов: проверка blob_id, загрузка, чтение с
+// указанного смещения и удаление blob вместе с метаданными.
 type Blob struct {
 	meta  BlobMetaStore
 	blobs BlobStore
 }
 
+// NewBlob создаёт сервис файлов
 func NewBlob(meta BlobMetaStore, blobs BlobStore) *Blob {
 	return &Blob{meta: meta, blobs: blobs}
 }
 
+// ValidateID обрезает пробелы по краям и проверяет blob_id через domain.ValidID.
 func (b *Blob) ValidateID(raw string) (string, error) {
 	blobID := strings.TrimSpace(raw)
 	if !domain.ValidID(blobID) {

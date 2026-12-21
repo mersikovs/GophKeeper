@@ -1,5 +1,6 @@
 package domain
 
+// Activity — запись локальной ленты действий пользователя.
 type Activity struct {
 	ID        int64
 	UserID    int64
@@ -8,6 +9,8 @@ type Activity struct {
 	Created   string
 }
 
+// ActionRegister, ActionLogin, ActionLogout и ActionEntry* — коды действий,
+// которые сохраняются в ленте активности.
 const (
 	ActionRegister     = "register"
 	ActionLogin        = "login"

@@ -11,14 +11,24 @@ import (
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
+// ChunkSize — размер чанка открытого текста (1 МиБ) в EncryptStream и
+// DecryptStream.
 const ChunkSize = 1 << 20 // 1 MiB
 
 var streamHeader = []byte{'G', 'K', 'S', 'T', 'R', 'M', '1', 0}
 
 var (
-	ErrStreamTooShort      = errors.New("поток слишком короткий")
-	ErrStreamCorrupt       = errors.New("поток повреждён")
-	ErrStreamIncomplete    = errors.New("поток неполон")
+	// ErrStreamTooShort возвращается DecryptStream, если входной поток оборвался
+	// неожиданно: не хватило байт заголовка, длины чанка или данных самого чанка.
+	ErrStreamTooShort = errors.New("поток слишком короткий")
+	// ErrStreamCorrupt возвращается, если шифротекст, тег, длина чанка, порядок
+	// чанков или финальный маркер повреждены либо ключ неверен.
+	ErrStreamCorrupt = errors.New("поток повреждён")
+	// ErrStreamIncomplete возвращается, если поток закончился на границе чанка без
+	// финального маркера.
+	ErrStreamIncomplete = errors.New("поток неполон")
+	// ErrStreamInvalidHeader возвращается, если заголовок потока не совпадает с
+	// ожидаемым.
 	ErrStreamInvalidHeader = errors.New("некорректный заголовок потока")
 )
 

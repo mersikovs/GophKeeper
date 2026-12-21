@@ -1,3 +1,5 @@
+// Command server запускает сервер GophKeeper: загружает конфигурацию, создаёт
+// контекст с обработкой SIGINT/SIGTERM и передаёт управление bootstrap.Run.
 package main
 
 import (

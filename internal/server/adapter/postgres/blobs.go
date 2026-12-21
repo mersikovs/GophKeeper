@@ -7,6 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// ListRetiredBlobs возвращает blob_id пользователя, у которых retired_at_seq
+// больше нуля и не превышает minSeq, нужно для удаления устаревших файлов
 func (s *Store) ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]string, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT blob_id FROM file_blobs
@@ -28,6 +30,8 @@ func (s *Store) ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]s
 	return ids, rows.Err()
 }
 
+// SaveBlob сохраняет или обновляет метаданные blob: размер и время обновления.
+// При повторной загрузке retired_at_seq сбрасывается в 0.
 func (s *Store) SaveBlob(ctx context.Context, userID int64, blobID string, size int64) error {
 	_, err := s.pool.Exec(ctx,
 		`INSERT INTO file_blobs(user_id, blob_id, size, updated_at)
@@ -39,6 +43,7 @@ func (s *Store) SaveBlob(ctx context.Context, userID int64, blobID string, size 
 	return err
 }
 
+// GetBlobSize возвращает размер blob по пользователю и идентификатору.
 func (s *Store) GetBlobSize(ctx context.Context, userID int64, blobID string) (int64, error) {
 	var size int64
 	err := s.pool.QueryRow(ctx,
@@ -51,6 +56,7 @@ func (s *Store) GetBlobSize(ctx context.Context, userID int64, blobID string) (i
 	return size, err
 }
 
+// DeleteBlobMeta удаляет метаданные blob. Если запись не найдена =  ErrBlobNotFound
 func (s *Store) DeleteBlobMeta(ctx context.Context, userID int64, blobID string) error {
 	res, err := s.pool.Exec(ctx,
 		`DELETE FROM file_blobs WHERE user_id = $1 AND blob_id = $2`,

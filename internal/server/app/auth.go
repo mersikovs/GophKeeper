@@ -16,6 +16,7 @@ import (
 
 const pendingLoginTTL = 5 * time.Minute
 
+// AuthStore — порт хранилища, нужный аутентификации
 type AuthStore interface {
 	SessionStore
 	GetUserByLogin(ctx context.Context, login string) (*domain.User, error)
@@ -27,6 +28,7 @@ type AuthStore interface {
 	DeleteExpiredLoginPending(ctx context.Context, now time.Time) (int64, error)
 }
 
+// Auth — прикладной сервис аутентификации
 type Auth struct {
 	store   AuthStore
 	ttl     time.Duration
@@ -36,6 +38,8 @@ type Auth struct {
 	limiter *loginLimiter
 }
 
+// NewAuth создаёт Auth с OPAQUE-сервером на переданном ключевом материале и
+// заданным TTL сессий.
 func NewAuth(st AuthStore, ttl time.Duration, skm *opaque.ServerKeyMaterial) (*Auth, error) {
 	conf := opaqueconf.Configuration()
 	srv, err := conf.Server()
@@ -54,7 +58,6 @@ func NewAuth(st AuthStore, ttl time.Duration, skm *opaque.ServerKeyMaterial) (*A
 // что пользователь с таким логином ещё не создан. Запрос клиента
 // десериализуется, для него формируется ответ сервера OPAQUE с credential ID из
 // логина. На этом шаге пользователь в базе ещё н е создаётся.
-
 func (a *Auth) RegisterStart(ctx context.Context, login string, registrationRequest []byte) ([]byte, error) {
 	login = strings.TrimSpace(login)
 	if !domain.ValidateLogin(login) {

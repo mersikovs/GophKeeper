@@ -61,12 +61,15 @@ var keys = keyMap{
 
 var menuItems = []string{"Вход", "Регистрация", "Создать файл-запрос", "Импортировать перенос"}
 
+// Init возвращает стартовую команду Bubble Tea — проверку доступности сервера
+// через checkServer.
 func (m model) Init() tea.Cmd {
 	return m.track(func() tea.Msg {
 		return checkServer(m.cmdCtx(), m.client)
 	})
 }
 
+// Run запускает TUI-приложение
 func Run(version string, st Store, remote Remote, devices Devices, codec app.Codec) error {
 	appDir, err := paths.AppDir()
 	if err != nil {
@@ -136,6 +139,7 @@ func Run(version string, st Store, remote Remote, devices Devices, codec app.Cod
 	return err
 }
 
+// Update обрабатывает сообщения Bubble Tea
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if _, ok := msg.(tea.KeyPressMsg); ok && m.loggedIn {
 		m.lastActivity = time.Now()

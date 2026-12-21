@@ -2,12 +2,15 @@ package domain
 
 import "time"
 
+// User — пользователь сервера с OPAQUE-записью для аутентификации.
 type User struct {
 	ID           int64
 	Login        string
 	OpaqueRecord []byte
 }
 
+// LoginPending — состояние незавершённого OPAQUE-входа между LoginStart и
+// LoginFinish; хранится до ExpiresAt.
 type LoginPending struct {
 	ExchangeID    string
 	Login         string
@@ -18,6 +21,7 @@ type LoginPending struct {
 	ExpiresAt     time.Time
 }
 
+// Change — одно изменение записи, отправленное клиентом в Push.
 type Change struct {
 	RecordID    string
 	BaseVersion int64
@@ -26,6 +30,8 @@ type Change struct {
 	BlobID      string
 }
 
+// PushResult — результат применения изменения: принято ли оно, версия и
+// актуальное состояние записи на сервере при конфликте.
 type PushResult struct {
 	RecordID   string
 	Accepted   bool
@@ -36,6 +42,7 @@ type PushResult struct {
 	BlobID     string
 }
 
+// Record — запись синхронизации, которую сервер отдаёт в Pull.
 type Record struct {
 	RecordID   string
 	Version    int64

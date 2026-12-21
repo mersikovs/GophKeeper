@@ -1,3 +1,8 @@
+// Command gophkeeper запускает терминальный клиент GophKeeper.
+//
+// Разбирает конфигурацию, берёт блокировку единственного экземпляра, открывает
+// локальную SQLite-базу, очищает устаревшие временные файлы, создаёт gRPC-клиент
+// и передаёт управление TUI.
 package main
 
 import (
@@ -14,7 +19,7 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/config"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/store"
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/ui"
-	"github.com/mersikovs/GophKeeper/internal/shared/build"
+	"github.com/mersikovs/GophKeeper/internal/shared/buildinfo"
 	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 	"github.com/mersikovs/GophKeeper/internal/shared/paths"
 
@@ -33,7 +38,7 @@ func main() {
 }
 
 func run() error {
-	bi := build.NewBuildInfo(buildVersion, buildDate, buildCommit)
+	bi := buildinfo.NewBuildInfo(buildVersion, buildDate, buildCommit)
 
 	configPath, err := paths.ConfigPath()
 	if err != nil {
@@ -62,7 +67,7 @@ func run() error {
 	defer lock.Release()
 
 	if err := clipboard.Init(); err != nil {
-		return fmt.Errorf("ошибка инициализации буфера обмена: %w", err)
+		fmt.Fprintf(os.Stderr, "буфер обмена недоступен, копирование и вставка отключены: %v\n", err)
 	}
 
 	dbPath, err := paths.DBPath()

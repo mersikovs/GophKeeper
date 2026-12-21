@@ -11,9 +11,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// appStatusError преобразует ошибку приложения в gRPC-статус.
 func appStatusError(ctx context.Context, method string, err error) error {
-	var appErr *app.Error
-	if errors.As(err, &appErr) {
+	if appErr, ok := errors.AsType[*app.Error](err); ok {
 		switch appErr.Code {
 		case app.CodeInvalidArgument:
 			return status.Error(codes.InvalidArgument, appErr.Message)
@@ -36,6 +36,7 @@ func appStatusError(ctx context.Context, method string, err error) error {
 	return status.Error(codes.Internal, "внутренняя ошибка")
 }
 
+// logInternal пишет внутреннюю ошибку RPC в slog
 func logInternal(ctx context.Context, method string, cause error) {
 	userID, _ := auth.UserID(ctx)
 	slog.Error("rpc internal error", "method", method, "user_id", userID, "err", cause)

@@ -12,6 +12,7 @@ import (
 
 var transferInfo = []byte("gophkeeper-device-transfer-v1")
 
+// Fingerprint возвращает короткий отпечаток публичного ключа устройства
 func Fingerprint(pub []byte) string {
 	sum := sha256.Sum256(pub)
 	return hex.EncodeToString(sum[:8])
@@ -53,7 +54,6 @@ func Seal(payload, recipientPub []byte, recipientFingerprint string) ([]byte, er
 // из заголовка с localFingerprint. Затем создаётся HPKE-получатель с
 // X25519-приватным ключом privRaw, HKDF-SHA256 и ChaCha20-Poly1305,
 // и шифротекст открывается с AAD из magic, длины и значения enc и fingerprint.
-
 // Используется при имопрте.
 func Open(rawFile, privRaw []byte, localFingerprint string) ([]byte, error) {
 	parsed, err := parseFile(rawFile)

@@ -131,7 +131,7 @@ func TestBuildBatchErrors(t *testing.T) {
 func TestPushBatchAcceptedAndConflict(t *testing.T) {
 	repo := &fakeSyncRepo{}
 	remote := &fakeRemoteSync{
-		pushFunc: func(changes []domain.RecordChange) (domain.PushResult, error) {
+		pushFunc: func(_ []domain.RecordChange) (domain.PushResult, error) {
 			return domain.PushResult{Results: []domain.RecordResult{
 				{RecordID: "a", Accepted: true, Version: 3, ChangeSeq: 30},
 				{RecordID: "b", Accepted: false, Version: 4, ChangeSeq: 40, Deleted: true, Ciphertext: []byte("remote"), BlobID: "blob-r"},

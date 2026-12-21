@@ -8,6 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// CreateLoginPending сохраняет состояние незавершённого входа: exchange_id,
+// логин, IP, user_id, MAC, секрет сессии и срок действия.
 func (s *Store) CreateLoginPending(ctx context.Context, p LoginPending) error {
 	_, err := s.pool.Exec(ctx,
 		`INSERT INTO opaque_login_pending(exchange_id, login, client_ip, user_id, client_mac, session_secret, expires_at)
@@ -17,6 +19,8 @@ func (s *Store) CreateLoginPending(ctx context.Context, p LoginPending) error {
 	return err
 }
 
+// CountLoginPending считает незавершённые входы с неистёкшим сроком по логину и
+// IP клиента.
 func (s *Store) CountLoginPending(ctx context.Context, login, clientIP string, now time.Time) (byLogin, byIP int64, err error) {
 	err = s.pool.QueryRow(ctx,
 		`SELECT
@@ -29,6 +33,8 @@ func (s *Store) CountLoginPending(ctx context.Context, login, clientIP string, n
 	return byLogin, byIP, err
 }
 
+// DeleteExpiredLoginPending удаляет записи с expires_at <= now и возвращает
+// количество удалённых.
 func (s *Store) DeleteExpiredLoginPending(ctx context.Context, now time.Time) (int64, error) {
 	res, err := s.pool.Exec(ctx,
 		`DELETE FROM opaque_login_pending WHERE expires_at <= $1`,
@@ -40,6 +46,7 @@ func (s *Store) DeleteExpiredLoginPending(ctx context.Context, now time.Time) (i
 	return res.RowsAffected(), nil
 }
 
+// GetLoginPending возвращает состояние входа по exchange_id
 func (s *Store) GetLoginPending(ctx context.Context, exchangeID string) (*LoginPending, error) {
 	var p LoginPending
 	err := s.pool.QueryRow(ctx,
@@ -56,6 +63,7 @@ func (s *Store) GetLoginPending(ctx context.Context, exchangeID string) (*LoginP
 	return &p, nil
 }
 
+// DeleteLoginPending удаляет состояние входа по exchange_id
 func (s *Store) DeleteLoginPending(ctx context.Context, exchangeID string) error {
 	_, err := s.pool.Exec(ctx,
 		`DELETE FROM opaque_login_pending WHERE exchange_id = $1`, exchangeID,

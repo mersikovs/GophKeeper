@@ -10,6 +10,9 @@ import (
 
 const syncEnvelopeVersion = 1
 
+// Conflict — конфликт версий записи: локальная запись и актуальное состояние
+// этой же записи на сервере (версия, change_seq, признак удаления, шифротекст и
+// blob_id).
 type Conflict struct {
 	SyncID           string
 	Local            domain.Entry

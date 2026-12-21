@@ -9,7 +9,8 @@ import (
 
 const maxMsgSize = 32 << 20
 
-// NewServer creates a gRPC server with the auth interceptor and transport settings.
+// NewServer создаёт gRPC-сервер с интерцепторами аутентификации, лимитом
+// сообщений 32 МиБ и параметрами keepalive.
 func NewServer(sessions SessionChecker) *grpc.Server {
 	interceptor := NewAuthInterceptor(sessions)
 	return grpc.NewServer(

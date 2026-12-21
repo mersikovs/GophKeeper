@@ -7,6 +7,8 @@ import (
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
+// ErrCiphertextTooShort возвращается Decrypt, если sealed короче размера nonce
+// (24 байта для XChaCha20-Poly1305).
 var ErrCiphertextTooShort = errors.New("шифротекст слишком короткий")
 
 // Encrypt шифрует plaintext ключом key через XChaCha20-Poly1305 с AEAD.

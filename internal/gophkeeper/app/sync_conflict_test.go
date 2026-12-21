@@ -25,7 +25,7 @@ func TestSyncResolveLocalAccepted(t *testing.T) {
 	symKey := testSymKey()
 	c := Conflict{SyncID: "sync-1", Local: conflictLocalEntry(), RemoteVersion: 2}
 	repo := &fakeSyncRepo{}
-	remote := &fakeRemoteSync{pushFunc: func(changes []domain.RecordChange) (domain.PushResult, error) {
+	remote := &fakeRemoteSync{pushFunc: func(_ []domain.RecordChange) (domain.PushResult, error) {
 		return domain.PushResult{Results: []domain.RecordResult{
 			{RecordID: "other", Accepted: true},
 			{RecordID: "sync-1", Accepted: true, Version: 3, ChangeSeq: 14},
@@ -71,7 +71,7 @@ func TestSyncResolveLocalDeleted(t *testing.T) {
 	c.Local.Deleted = true
 	c.Local.SyncID = "sync-1"
 	repo := &fakeSyncRepo{}
-	remote := &fakeRemoteSync{pushFunc: func(changes []domain.RecordChange) (domain.PushResult, error) {
+	remote := &fakeRemoteSync{pushFunc: func(_ []domain.RecordChange) (domain.PushResult, error) {
 		return domain.PushResult{Results: []domain.RecordResult{
 			{RecordID: "sync-1", Accepted: true, Version: 3, ChangeSeq: 14},
 		}}, nil
@@ -100,7 +100,7 @@ func TestSyncResolveLocalRemoteChanged(t *testing.T) {
 		RemoteCiphertext: []byte("old"),
 	}
 	repo := &fakeSyncRepo{}
-	remote := &fakeRemoteSync{pushFunc: func(changes []domain.RecordChange) (domain.PushResult, error) {
+	remote := &fakeRemoteSync{pushFunc: func(_ []domain.RecordChange) (domain.PushResult, error) {
 		return domain.PushResult{Results: []domain.RecordResult{
 			{RecordID: "sync-1", Accepted: false, Version: 9, ChangeSeq: 99, Deleted: true, Ciphertext: []byte("remote"), BlobID: "blob-r"},
 		}}, nil

@@ -29,6 +29,8 @@ func rpcError(err error) error {
 	}
 }
 
+// Push отправляет изменения на сервер с таймаутом 30 секунд и преобразует
+// ответ в domain.PushResult
 func (c *Client) Push(ctx context.Context, token, deviceID string, changes []domain.RecordChange) (domain.PushResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -66,6 +68,8 @@ func (c *Client) Push(ctx context.Context, token, deviceID string, changes []dom
 	return out, nil
 }
 
+// Pull запрашивает страницу записей после sinceSeq с лимитом pullLimit и
+// таймаутом 30 секунд.
 func (c *Client) Pull(ctx context.Context, token, deviceID string, sinceSeq int64) (domain.PullPage, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -96,6 +100,8 @@ func (c *Client) Pull(ctx context.Context, token, deviceID string, sinceSeq int6
 	return out, nil
 }
 
+// Ack подтверждает применённую последовательность для устройства с таймаутом
+// 15 секунд.
 func (c *Client) Ack(ctx context.Context, token, deviceID string, appliedSeq int64) error {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -110,6 +116,7 @@ func (c *Client) Ack(ctx context.Context, token, deviceID string, appliedSeq int
 	return nil
 }
 
+// RevokeDevice отзывает устройство пользователя с таймаутом 10 секунд.
 func (c *Client) RevokeDevice(ctx context.Context, token, deviceID string) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -121,6 +128,7 @@ func (c *Client) RevokeDevice(ctx context.Context, token, deviceID string) error
 	return nil
 }
 
+// State возвращает статистику синхронизации устройства
 func (c *Client) State(ctx context.Context, token, deviceID string, sinceSeq int64) (domain.SyncStateResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()

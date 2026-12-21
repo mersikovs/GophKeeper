@@ -13,19 +13,25 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// SessionChecker проверяет сессию по хешу токена и возвращает её владельца.
 type SessionChecker interface {
 	GetUserBySession(ctx context.Context, tokenHash []byte, now time.Time) (*domain.User, error)
 }
 
+// AuthInterceptor проверяет Bearer-токен в gRPC-метаданных и кладёт userID в
+// контекст защищённых методов.
 type AuthInterceptor struct {
 	sessions SessionChecker
 	now      func() time.Time
 }
 
+// NewAuthInterceptor создаёт интерцептор, проверяющий сессии через sessions.
 func NewAuthInterceptor(sessions SessionChecker) *AuthInterceptor {
 	return &AuthInterceptor{sessions: sessions, now: time.Now}
 }
 
+// Unary — grpc.UnaryServerInterceptor: пропускает публичные методы, для
+// остальных аутентифицирует запрос и передаёт обработчику контекст с userID.
 func (i *AuthInterceptor) Unary(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 	if isPublicMethod(info.FullMethod) {
 		return handler(ctx, req)
@@ -37,6 +43,7 @@ func (i *AuthInterceptor) Unary(ctx context.Context, req interface{}, info *grpc
 	return handler(ctx, req)
 }
 
+// Stream — grpc.StreamServerInterceptor: как Unary, но для потоковых RPC.
 func (i *AuthInterceptor) Stream(srv interface{}, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 	if isPublicMethod(info.FullMethod) {
 		return handler(srv, ss)
@@ -49,6 +56,7 @@ func (i *AuthInterceptor) Stream(srv interface{}, ss grpc.ServerStream, info *gr
 	return handler(srv, wrapped)
 }
 
+// isPublicMethod сообщает, можно ли вызывать метод без аутентификации
 func isPublicMethod(method string) bool {
 	switch method {
 	case "/gophkeeper.v1.AuthService/RegisterStart",
@@ -64,6 +72,8 @@ func isPublicMethod(method string) bool {
 	}
 }
 
+// authenticate извлекает Bearer-токен, проверяет сессию по его SHA-256-хешу и
+// возвращает контекст с userID
 func (i *AuthInterceptor) authenticate(ctx context.Context, method string) (context.Context, error) {
 	token, err := bearerToken(ctx)
 	if err != nil {

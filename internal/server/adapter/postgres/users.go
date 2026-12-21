@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
+// CreateUser создаёт пользователя с логином и OPAQUE-записью и возвращает его ID.
 func (s *Store) CreateUser(ctx context.Context, login string, opaqueRecord []byte) (int64, error) {
 	if opaqueRecord == nil {
 		opaqueRecord = []byte{}
@@ -28,6 +29,7 @@ func (s *Store) CreateUser(ctx context.Context, login string, opaqueRecord []byt
 	return id, nil
 }
 
+// GetUserByLogin возвращает пользователя по логину. Не найден = ErrUserNotFound
 func (s *Store) GetUserByLogin(ctx context.Context, login string) (*User, error) {
 	var u User
 	err := s.pool.QueryRow(ctx,

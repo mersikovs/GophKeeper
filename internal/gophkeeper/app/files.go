@@ -15,8 +15,10 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/shared/fsutil"
 )
 
+// FileService — сервис потокового шифрования и расшифровки файлов.
 type FileService struct{}
 
+// NewFileService создаёт FileService.
 func NewFileService() *FileService {
 	return &FileService{}
 }
@@ -32,7 +34,6 @@ func StoredFileName() (string, error) {
 
 // Import шифрует поток исходного файла в файл dstDir/dstName и возвращает его
 // описание. атомарно
-
 // В FilePayload попадают StoredPath, OrigName  , Size
 // (количество прочитанных байт) и MimeType по расширению исходного файла.
 func (s *FileService) Import(ctx context.Context, srcPath, dstDir, dstName string, size int64, symKey []byte, onProgress func(float64)) (*domain.FilePayload, error) {

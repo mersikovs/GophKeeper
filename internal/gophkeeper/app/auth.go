@@ -10,6 +10,7 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 )
 
+// RegisterResult — результат регистрации клиента
 type RegisterResult struct {
 	UserID            int64
 	Login             string
@@ -18,17 +19,27 @@ type RegisterResult struct {
 	ServerUnavailable bool
 }
 
+// LoginNotice — предупреждение о серверной части входа: сервер недоступен,
+// отклонил пароль, произошла ошибка входа, аккаунт привязан или ошибка привязки.
 type LoginNotice int
 
 const (
+	// LoginNoticeNone — предупреждений нет.
 	LoginNoticeNone LoginNotice = iota
+	// LoginNoticeServerUnavailable — сервер недоступен, вход выполнен локально.
 	LoginNoticeServerUnavailable
+	// LoginNoticeServerPasswordMismatch — сервер отклонил пароль.
 	LoginNoticeServerPasswordMismatch
+	// LoginNoticeServerLoginError — прочая ошибка входа на сервере.
 	LoginNoticeServerLoginError
+	// LoginNoticeAccountBound — локальный аккаунт успешно привязан к серверу.
 	LoginNoticeAccountBound
+	// LoginNoticeAccountBindFailed — не удалось привязать аккаунт к серверу.
 	LoginNoticeAccountBindFailed
 )
 
+// LoginResult — результат входа: пользователь, его symKey, серверный токен и
+// предупреждение Notice с возможной причиной NoticeErr.
 type LoginResult struct {
 	User        *domain.User
 	SymKey      []byte
@@ -37,11 +48,13 @@ type LoginResult struct {
 	NoticeErr   error
 }
 
+// Auth — для клиентской аудентификации
 type Auth struct {
 	users  UserRepo
 	server ServerAuth
 }
 
+// NewAuth создаёт Auth с репозиторием пользователей и серверным портом.
 func NewAuth(users UserRepo, server ServerAuth) *Auth {
 	return &Auth{users: users, server: server}
 }

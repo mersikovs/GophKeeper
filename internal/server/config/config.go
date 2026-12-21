@@ -1,3 +1,5 @@
+// Package config загружает конфигурацию сервера из переменных окружения и
+// проверяет обязательные параметры, лимиты подключений и длительности.
 package config
 
 import (
@@ -7,6 +9,7 @@ import (
 	"time"
 )
 
+// Config — конфигурация сервера
 type Config struct {
 	GRPCAddr          string
 	DatabaseURL       string
@@ -23,6 +26,13 @@ type Config struct {
 	OpaqueKeyPath     string
 }
 
+// Load читает конфигурацию сервера из переменных окружения и проверяет её.
+//
+// Значения по умолчанию заданы для адреса gRPC, параметров MinIO, пути ключа
+// OPAQUE, лимитов подключений к БД и SessionTTL. Обязательны GK_DATABASE_URL,
+// GK_MINIO_ACCESS_KEY и GK_MINIO_SECRET_KEY. Числа и длительности разбираются с
+// ошибкой при неверном формате; проверяются положительность лимитов БД и
+// DBMinConns <= DBMaxConns.
 func Load() (Config, error) {
 	cfg := Config{
 		GRPCAddr:       getEnv("GK_GRPC_ADDR", ":50051"),

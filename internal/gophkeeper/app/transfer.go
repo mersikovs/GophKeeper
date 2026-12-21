@@ -15,6 +15,7 @@ import (
 
 const transferPayloadVersion = 1
 
+// TransferService — сервис экспорта и импорта аккаунта между устройствами
 type TransferService struct {
 	users    UserRepo
 	entries  EntryRepo
@@ -23,6 +24,11 @@ type TransferService struct {
 	codec    Codec
 }
 
+// NewTransferService создаёт сервис экспорта и импорта файла переноса аккаунта.
+//
+// Принимает репозитории пользователей и записей, чтение файла запроса
+// устройства, загрузку ключа устройства и codec для сериализации TransferPayload.
+// Сервис не хранит изменяемого состояния, а только собирает зависимости.
 func NewTransferService(users UserRepo, entries EntryRepo, requests DeviceRequestReader, keys DeviceKeyLoader, codec Codec) *TransferService {
 	return &TransferService{users: users, entries: entries, requests: requests, keys: keys, codec: codec}
 }

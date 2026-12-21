@@ -2,6 +2,7 @@ package domain
 
 import "unicode/utf8"
 
+// MinLoginLen — минимальная длина логина в символах (рунах)
 const MinLoginLen = 3
 
 // ValidID проверяет, что идентификатор не пустой, не длиннее 128 символов

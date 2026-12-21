@@ -11,15 +11,20 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// SyncService — gRPC-адаптер синхронизации: принимает изменения и отдаёт
+// серверные записи, состояние и подтверждения.
 type SyncService struct {
 	pb.UnimplementedSyncServiceServer
 	sync *app.Sync
 }
 
+// NewSyncService создаёт gRPC-сервис синхронизации поверх app.Sync.
 func NewSyncService(st app.SyncStore, meta app.BlobMetaStore, blobs app.BlobDeleter) *SyncService {
 	return &SyncService{sync: app.NewSync(st, meta, blobs)}
 }
 
+// Push преобразует protobuf-изменения в domain.Change, передаёт их в
+// app.Sync.Push и возвращает результат по каждой записи.
 func (s *SyncService) Push(ctx context.Context, req *pb.PushRequest) (*pb.PushResponse, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {
@@ -54,6 +59,8 @@ func (s *SyncService) Push(ctx context.Context, req *pb.PushRequest) (*pb.PushRe
 	return &pb.PushResponse{Results: out}, nil
 }
 
+// Pull запрашивает у app.Sync.Pull порцию записей после since_seq и возвращает
+// их вместе со следующим курсором next_seq.
 func (s *SyncService) Pull(ctx context.Context, req *pb.PullRequest) (*pb.PullResponse, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {
@@ -77,6 +84,7 @@ func (s *SyncService) Pull(ctx context.Context, req *pb.PullRequest) (*pb.PullRe
 	return &pb.PullResponse{Records: out, NextSeq: nextSeq}, nil
 }
 
+// Ack подтверждает применённую последовательность изменений для устройства.
 func (s *SyncService) Ack(ctx context.Context, req *pb.AckRequest) (*pb.AckResponse, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {
@@ -88,6 +96,7 @@ func (s *SyncService) Ack(ctx context.Context, req *pb.AckRequest) (*pb.AckRespo
 	return &pb.AckResponse{}, nil
 }
 
+// RevokeDevice отзывает устройство пользователя.
 func (s *SyncService) RevokeDevice(ctx context.Context, req *pb.RevokeDeviceRequest) (*pb.RevokeDeviceResponse, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {
@@ -99,6 +108,7 @@ func (s *SyncService) RevokeDevice(ctx context.Context, req *pb.RevokeDeviceRequ
 	return &pb.RevokeDeviceResponse{}, nil
 }
 
+// State возвращает статистику синхронизации пользователя для устройства.
 func (s *SyncService) State(ctx context.Context, req *pb.SyncStateRequest) (*pb.SyncStateResponse, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {

@@ -241,7 +241,7 @@ func TestSyncRunAdditionalCases(t *testing.T) {
 				return context.Background()
 			},
 			wantErrSubstr: `повреждена запись файла "doc"`,
-			check: func(t *testing.T, repo *fakeSyncRepo, remote *fakeRemoteSync, devices *fakeDeviceIDProvider, _ SyncResult) {
+			check: func(t *testing.T, repo *fakeSyncRepo, _ *fakeRemoteSync, devices *fakeDeviceIDProvider, _ SyncResult) {
 				t.Helper()
 				if devices.calls != 1 || repo.listCalls != 1 || repo.applyCalls != 0 {
 					t.Fatalf("unexpected repo/device calls: devices=%d list=%d apply=%d",

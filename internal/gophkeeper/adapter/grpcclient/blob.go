@@ -15,6 +15,8 @@ import (
 
 const blobChunkSize = 256 * 1024
 
+// UploadBlob отправляет локальный файл path на сервер как blob с таймаутом 1 час.
+// Файл читается и отправляется чанками по blobChunkSize
 func (c *Client) UploadBlob(ctx context.Context, token, blobID, path string) error {
 	f, err := os.Open(path)
 	if err != nil {

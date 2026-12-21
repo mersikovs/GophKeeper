@@ -9,14 +9,19 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/server/auth"
 )
 
+// SessionStore — порт хранилища сессий: создание, удаление одной сессии и всех
+// сессий пользователя.
 type SessionStore interface {
 	CreateSession(ctx context.Context, userID int64, tokenHash []byte, expiresAt time.Time) error
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	DeleteSessionsByUser(ctx context.Context, userID int64) error
 }
 
+// Session — выданная сервером сессия пользователя.
 type Session struct {
-	Token  string
+	// Token — исходный непрозрачный токен
+	Token string
+	// UserID — владелец сессии.
 	UserID int64
 }
 

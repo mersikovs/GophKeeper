@@ -14,8 +14,12 @@ import (
 )
 
 var (
+	// ErrServerUnavailable — алиас app.ErrServerUnavailable для ошибок недоступности
+	// сервера.
 	ErrServerUnavailable = app.ErrServerUnavailable
-	ErrServerAuthFailed  = app.ErrServerAuthFailed
+	// ErrServerAuthFailed — алиас app.ErrServerAuthFailed для ошибок аутентификации
+	// на сервере.
+	ErrServerAuthFailed = app.ErrServerAuthFailed
 )
 
 func serverRPCError(err error) error {
@@ -26,6 +30,8 @@ func serverRPCError(err error) error {
 	return err
 }
 
+// Register выполняет регистрацию на сервере по OPAQUE с таймаутом 10 секунд:
+// RegistrationInit → RegisterStart → RegistrationFinalize → RegisterFinish.
 func (c *Client) Register(ctx context.Context, login, password string) (token string, userID int64, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -72,6 +78,8 @@ func (c *Client) Register(ctx context.Context, login, password string) (token st
 	return finishResp.GetToken(), finishResp.GetUserId(), nil
 }
 
+// Login выполняет вход на сервере по OPAQUE с таймаутом 10 секунд:
+// GenerateKE1 → LoginStart → GenerateKE3 → LoginFinish. Возвращает токен и userID.
 func (c *Client) Login(ctx context.Context, login, password string) (token string, userID int64, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -120,6 +128,7 @@ func (c *Client) Login(ctx context.Context, login, password string) (token strin
 	return finishResp.GetToken(), finishResp.GetUserId(), nil
 }
 
+// Logout отзывает текущую серверную сессию по токену с таймаутом 5 секунд.
 func (c *Client) Logout(ctx context.Context, token string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -131,6 +140,8 @@ func (c *Client) Logout(ctx context.Context, token string) error {
 	return nil
 }
 
+// LogoutAll отзывает все серверные сессии пользователя по токену с таймаутом
+// 5 секунд.
 func (c *Client) LogoutAll(ctx context.Context, token string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()

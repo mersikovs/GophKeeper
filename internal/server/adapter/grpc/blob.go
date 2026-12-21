@@ -11,11 +11,13 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// BlobService — gRPC-адаптер загрузки, скачивания и удаления файлов.
 type BlobService struct {
 	pb.UnimplementedBlobServiceServer
 	blob *app.Blob
 }
 
+// NewBlobService создаёт gRPC-сервис файлов поверх app.Blob
 func NewBlobService(st app.BlobMetaStore, blobs app.BlobStore) *BlobService {
 	return &BlobService{blob: app.NewBlob(st, blobs)}
 }
@@ -25,6 +27,8 @@ type uploadResult struct {
 	err  error
 }
 
+// Upload принимает поток чанков, в первом сообщении ждёт blob_id и передаёт
+// поток байтов в app.Blob.Upload. Возвращает blob_id и размер сохранённого файла.
 func (s *BlobService) Upload(stream pb.BlobService_UploadServer) error {
 	userID, ok := auth.UserID(stream.Context())
 	if !ok {
@@ -89,6 +93,8 @@ func (s *BlobService) Upload(stream pb.BlobService_UploadServer) error {
 	return stream.SendAndClose(&pb.UploadBlobResponse{BlobId: blobID, Size: res.size})
 }
 
+// Download открывает blob с запрошенного смещения и отправляет его клиенту
+// чанками по 64 КиБ. Если offset равен размеру файла, поток остаётся пустым
 func (s *BlobService) Download(req *pb.DownloadBlobRequest, stream pb.BlobService_DownloadServer) error {
 	userID, ok := auth.UserID(stream.Context())
 	if !ok {
@@ -121,6 +127,7 @@ func (s *BlobService) Download(req *pb.DownloadBlobRequest, stream pb.BlobServic
 	}
 }
 
+// Delete удаляет blob и его метаданные для аутентифицированного пользователя.
 func (s *BlobService) Delete(ctx context.Context, req *pb.DeleteBlobRequest) (*pb.DeleteBlobResponse, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {

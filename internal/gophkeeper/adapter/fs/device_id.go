@@ -16,6 +16,11 @@ func deviceIDPath(userID int64) (string, error) {
 	return paths.DeviceIDPath(userID)
 }
 
+// EnsureDeviceID возвращает постоянный идентификатор устройства пользователя.
+//
+// Если файл с ID уже есть, возвращается его обрезанное содержимое. Если файла нет
+// или он пуст, генерируется случайный hex-ID из 16 байт, создаётся каталог с
+// правами 0700 и файл атомарно записывается с правами 0600.
 func EnsureDeviceID(userID int64) (string, error) {
 	path, err := deviceIDPath(userID)
 	if err != nil {
@@ -44,8 +49,10 @@ func EnsureDeviceID(userID int64) (string, error) {
 	return id, nil
 }
 
+// DeviceIDProvider — адаптер app.DeviceIDProvider поверх EnsureDeviceID.
 type DeviceIDProvider struct{}
 
+// EnsureDeviceID возвращает постоянный идентификатор устройства пользователя.
 func (DeviceIDProvider) EnsureDeviceID(userID int64) (string, error) {
 	return EnsureDeviceID(userID)
 }

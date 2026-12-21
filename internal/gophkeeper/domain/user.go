@@ -1,5 +1,6 @@
 package domain
 
+// User — локальная учётная запись клиента.
 type User struct {
 	ID              int64
 	Login           string

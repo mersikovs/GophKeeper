@@ -8,6 +8,8 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/storage"
 )
 
+// CreateEntry создаёт локальную запись, генерирует случайный sync_id hex из
+// 16 байт и помечает её dirty = 1. nil-метаданные сохраняются как пустой JSON.
 func (s *Store) CreateEntry(ctx context.Context, userID int64, kind, title string, payload []byte, meta map[string]string) (int64, error) {
 	if meta == nil {
 		meta = map[string]string{}
@@ -52,6 +54,8 @@ func scanEntry(scan func(dest ...any) error) (storage.Entry, error) {
 	return e, nil
 }
 
+// ListEntries возвращает активные (deleted = 0) записи пользователя в порядке
+// убывания ID.
 func (s *Store) ListEntries(ctx context.Context, userID int64) ([]storage.Entry, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+entryColumns+` FROM entries WHERE user_id = ? AND deleted = 0 ORDER BY id DESC`,
@@ -73,6 +77,8 @@ func (s *Store) ListEntries(ctx context.Context, userID int64) ([]storage.Entry,
 	return out, rows.Err()
 }
 
+// HasEntries сообщает, есть ли у пользователя хоть одна запись, включая
+// удалённые tombstone.
 func (s *Store) HasEntries(ctx context.Context, userID int64) (bool, error) {
 	var exists int
 	if err := s.db.QueryRowContext(ctx,
@@ -84,6 +90,8 @@ func (s *Store) HasEntries(ctx context.Context, userID int64) (bool, error) {
 	return exists != 0, nil
 }
 
+// DeleteEntry помечает запись удалённой (deleted = 1) и dirty = 1, не удаляя
+// строку физически.
 func (s *Store) DeleteEntry(ctx context.Context, userID, entryID int64) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE entries
@@ -101,6 +109,8 @@ func (s *Store) DeleteEntry(ctx context.Context, userID, entryID int64) error {
 	return nil
 }
 
+// UpdateEntry обновляет поля записи, сбрасывает blob_id и помечает запись
+// dirty = 1.
 func (s *Store) UpdateEntry(ctx context.Context, userID, entryID int64, kind, title string, payload []byte, meta map[string]string) error {
 	if meta == nil {
 		meta = map[string]string{}

@@ -1,4 +1,6 @@
-package build
+// Package buildinfo хранит версию, дату и коммит сборки и формирует их строковое
+// представление для отображения в UI.
+package buildinfo
 
 import (
 	"strings"
@@ -33,18 +35,4 @@ func (b *BuildInfo) String() string {
 		parts = append(parts, b.Commit)
 	}
 	return strings.Join(parts, " ")
-}
-
-// BuildString возвращает объединённую строку из трёх входных параметров
-func BuildString(version, date, commit string) string {
-	if version == "" {
-		version = "N/A"
-	}
-	if date == "" {
-		date = "N/A"
-	}
-	if commit == "" {
-		commit = "N/A"
-	}
-	return strings.Join([]string{version, date, commit}, " ")
 }

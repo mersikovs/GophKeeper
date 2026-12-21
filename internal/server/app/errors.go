@@ -1,7 +1,10 @@
 package app
 
+// ErrorCode — код прикладной ошибки, который gRPC-адаптер переводит в codes.Code.
 type ErrorCode int
 
+// Коды прикладных ошибок: InvalidArgument, AlreadyExists, Unauthenticated,
+// PermissionDenied, NotFound, ResourceExhausted и Internal.
 const (
 	CodeInvalidArgument ErrorCode = iota + 1
 	CodeAlreadyExists
@@ -12,13 +15,18 @@ const (
 	CodeInternal
 )
 
+// Error — прикладная ошибка с кодом, безопасным для клиента сообщением и
+// внутренней причиной Err, которая не должна попадать в ответ.
 type Error struct {
 	Code    ErrorCode
 	Message string
 	Err     error
 }
 
+// Error возвращает сообщение для клиента.
 func (e *Error) Error() string { return e.Message }
+
+// Unwrap возвращает внутреннюю причину для errors.Is/errors.As.
 func (e *Error) Unwrap() error { return e.Err }
 
 func invalidArgument(msg string) error {

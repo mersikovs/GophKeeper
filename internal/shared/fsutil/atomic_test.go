@@ -106,6 +106,7 @@ func TestWriteFileAtomicWriteErrorKeepsExistingFile(t *testing.T) {
 	if !errors.Is(err, writeErr) {
 		t.Fatalf("WriteFileAtomic err = %v, want %v", err, writeErr)
 	}
+	// #nosec G304 -- это не ввод пользователя, тестовая директория.
 	got, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read existing file: %v", err)

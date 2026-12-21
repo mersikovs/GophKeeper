@@ -5,6 +5,7 @@ import (
 	"time"
 )
 
+// EnsureDevice регистрирует устройство пользователя или обновляет его last_seen_at
 func (s *Store) EnsureDevice(ctx context.Context, userID int64, deviceID string, now time.Time) error {
 	res, err := s.pool.Exec(ctx,
 		`INSERT INTO devices(device_id, user_id, last_seen_at)
@@ -23,6 +24,8 @@ func (s *Store) EnsureDevice(ctx context.Context, userID int64, deviceID string,
 	return nil
 }
 
+// AckDevice обновляет last_applied_seq устройства, не позволяя курсору
+// откатиться назад (GREATEST), и его last_seen_at
 func (s *Store) AckDevice(ctx context.Context, userID int64, deviceID string, appliedSeq int64) error {
 	res, err := s.pool.Exec(ctx,
 		`UPDATE devices
@@ -39,6 +42,7 @@ func (s *Store) AckDevice(ctx context.Context, userID int64, deviceID string, ap
 	return nil
 }
 
+// RevokeDevice помечает устройство отозванным, сохраняя первый revoked_at.
 func (s *Store) RevokeDevice(ctx context.Context, userID int64, deviceID string, now time.Time) error {
 	res, err := s.pool.Exec(ctx,
 		`UPDATE devices
@@ -65,6 +69,8 @@ func (s *Store) RevokeDevice(ctx context.Context, userID int64, deviceID string,
 	return nil
 }
 
+// MinActiveDeviceSeq возвращает минимальный last_applied_seq среди активных
+// устройств пользователя и признак того, что активные устройства есть
 func (s *Store) MinActiveDeviceSeq(ctx context.Context, userID int64) (int64, bool, error) {
 	var minSeq, count int64
 	err := s.pool.QueryRow(ctx,

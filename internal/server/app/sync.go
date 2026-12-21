@@ -16,6 +16,7 @@ const (
 	maxPushBatchBytes = 16 << 20
 )
 
+// Sync — прикладной сервис синхронизации
 type Sync struct {
 	store     SyncStore
 	blobMeta  BlobMetaStore
@@ -24,6 +25,8 @@ type Sync struct {
 	gcTimeout time.Duration
 }
 
+// NewSync создаёт сервис синхронизации с хранилищем изменений и метаданных blob
+// и удалением blob.
 func NewSync(st SyncStore, meta BlobMetaStore, blobs BlobDeleter) *Sync {
 	return &Sync{store: st, blobMeta: meta, blobs: blobs, now: time.Now, gcTimeout: defaultGCTimeout}
 }
@@ -90,6 +93,8 @@ func (s *Sync) Push(ctx context.Context, userID int64, deviceID string, changes 
 	return results, nil
 }
 
+// Pull проверяет/регистрирует устройство и возвращает порцию записей после
+// sinceSeq с учётом limit. Ошибка хранилища возвращается как Internal.
 func (s *Sync) Pull(ctx context.Context, userID int64, deviceID string, sinceSeq int64, limit int) ([]domain.Record, int64, error) {
 	if err := s.ensureDevice(ctx, userID, deviceID); err != nil {
 		return nil, 0, err

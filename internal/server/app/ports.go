@@ -8,6 +8,7 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
+// SyncStore — порт хранилища, необходимый прикладному слою синхронизации.
 type SyncStore interface {
 	EnsureDevice(ctx context.Context, userID int64, deviceID string, now time.Time) error
 	PushChanges(ctx context.Context, userID int64, changes []domain.Change) ([]domain.PushResult, error)
@@ -19,6 +20,7 @@ type SyncStore interface {
 	DeleteRetiredTombstones(ctx context.Context, userID, minSeq int64) error
 }
 
+// BlobMetaStore — порт метаданных файлов: размеры и удалённые (retired) blob
 type BlobMetaStore interface {
 	SaveBlob(ctx context.Context, userID int64, blobID string, size int64) error
 	GetBlobSize(ctx context.Context, userID int64, blobID string) (int64, error)
@@ -26,10 +28,12 @@ type BlobMetaStore interface {
 	ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]string, error)
 }
 
+// BlobDeleter — минимальный порт удаления blob, нужный для GC.
 type BlobDeleter interface {
 	Delete(ctx context.Context, userID int64, blobID string) error
 }
 
+// BlobStore — порт объектного хранилища файлов: загрузка, чтение и удаление.
 type BlobStore interface {
 	BlobDeleter
 	Put(ctx context.Context, userID int64, blobID string, r io.Reader, size int64) error

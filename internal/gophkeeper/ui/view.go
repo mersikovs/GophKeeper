@@ -8,6 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
+// View строит текущее представление экрана и возвращает tea.View.
 func (m model) View() tea.View {
 	var b strings.Builder
 

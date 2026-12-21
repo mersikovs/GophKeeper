@@ -1,3 +1,5 @@
+// Package auth хранит идентификатор аутентифицированного пользователя в
+// контексте запроса и хеширует токены сессий.
 package auth
 
 import (
@@ -7,10 +9,14 @@ import (
 
 type contextKey struct{}
 
+// WithUserID возвращает копию контекста с идентификатором пользователя.
+// Используется gRPC-интерцептором после успешной проверки сессии.
 func WithUserID(ctx context.Context, userID int64) context.Context {
 	return context.WithValue(ctx, contextKey{}, userID)
 }
 
+// UserID извлекает идентификатор пользователя, сохранённый через WithUserID.
+// Второй результат равен false, если идентификатора в контексте нет.
 func UserID(ctx context.Context) (int64, bool) {
 	id, ok := ctx.Value(contextKey{}).(int64)
 	return id, ok

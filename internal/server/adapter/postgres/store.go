@@ -9,6 +9,7 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
+// PoolConfig задаёт параметры пула подключений pgx.
 type PoolConfig struct {
 	MaxConns        int32
 	MinConns        int32
@@ -16,25 +17,42 @@ type PoolConfig struct {
 	MaxConnIdleTime time.Duration
 }
 
+// Store — хранилище PostgreSQL
 type Store struct {
 	pool *pgxpool.Pool
 }
 
+// User — алиас domain.User для работы с типами хранилища без импорта domain.
 type User = domain.User
+
+// LoginPending — алиас domain.LoginPending.
 type LoginPending = domain.LoginPending
+
+// Change — алиас domain.Change.
 type Change = domain.Change
+
+// PushResult — алиас domain.PushResult.
 type PushResult = domain.PushResult
+
+// Record — алиас domain.Record.
 type Record = domain.Record
 
 var (
-	ErrUserNotFound         = domain.ErrUserNotFound
-	ErrUserExists           = domain.ErrUserExists
-	ErrBlobNotFound         = domain.ErrBlobNotFound
+	// ErrUserNotFound — алиас domain.ErrUserNotFound.
+	ErrUserNotFound = domain.ErrUserNotFound
+	// ErrUserExists — алиас domain.ErrUserExists.
+	ErrUserExists = domain.ErrUserExists
+	// ErrBlobNotFound — алиас domain.ErrBlobNotFound.
+	ErrBlobNotFound = domain.ErrBlobNotFound
+	// ErrLoginPendingNotFound — алиас domain.ErrLoginPendingNotFound.
 	ErrLoginPendingNotFound = domain.ErrLoginPendingNotFound
-	ErrDeviceRevoked        = domain.ErrDeviceRevoked
-	ErrDeviceNotFound       = domain.ErrDeviceNotFound
+	// ErrDeviceRevoked — алиас domain.ErrDeviceRevoked.
+	ErrDeviceRevoked = domain.ErrDeviceRevoked
+	// ErrDeviceNotFound — алиас domain.ErrDeviceNotFound.
+	ErrDeviceNotFound = domain.ErrDeviceNotFound
 )
 
+// Open создаёт пул подключений к PostgreSQL, проверяет проводит миграции
 func Open(ctx context.Context, dsn string, cfg PoolConfig) (*Store, error) {
 	poolCfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
@@ -61,6 +79,7 @@ func Open(ctx context.Context, dsn string, cfg PoolConfig) (*Store, error) {
 	return st, nil
 }
 
+// Close закрывает пул подключений к PostgreSQL.
 func (s *Store) Close() {
 	s.pool.Close()
 }

@@ -20,6 +20,8 @@ func devicePrivateKeyPath() (string, error) {
 	return filepath.Join(dir, "device_hpke.key"), nil
 }
 
+// LoadOrCreateDeviceKey возвращает приватный и публичный X25519-ключи устройства
+// из ~/.gophkeeper/device_hpke.key.
 func LoadOrCreateDeviceKey() ([]byte, []byte, error) {
 	path, err := devicePrivateKeyPath()
 	if err != nil {
@@ -52,6 +54,8 @@ func LoadOrCreateDeviceKey() ([]byte, []byte, error) {
 	return raw, priv.PublicKey().Bytes(), nil
 }
 
+// LoadDevicePrivateKey загружает существующий приватный ключ устройства и
+// вычисляет соответствующий публичный ключ.
 func LoadDevicePrivateKey() ([]byte, []byte, error) {
 	path, err := devicePrivateKeyPath()
 	if err != nil {

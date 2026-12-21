@@ -13,12 +13,14 @@ import (
 
 const transferRequestVersion = 1
 
+// DeviceRequest — содержимое файла запроса устройства
 type DeviceRequest struct {
 	Version     int    `json:"version"`
 	PublicKey   []byte `json:"public_key"`
 	Fingerprint string `json:"fingerprint"`
 }
 
+// WriteDeviceRequestFile создаёт файл запроса устройства в path.
 func WriteDeviceRequestFile(path string) (string, error) {
 	_, pub, err := LoadOrCreateDeviceKey()
 	if err != nil {
@@ -42,6 +44,7 @@ func WriteDeviceRequestFile(path string) (string, error) {
 	return req.Fingerprint, nil
 }
 
+// ReadDeviceRequestFile читает и проверяет файл запроса устройства
 func ReadDeviceRequestFile(path string) (*DeviceRequest, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {

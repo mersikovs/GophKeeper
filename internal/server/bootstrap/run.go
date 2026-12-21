@@ -7,7 +7,7 @@ import (
 	"time"
 
 	pb "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1"
-	"github.com/mersikovs/GophKeeper/internal/server/adapter/grpc"
+	grpcadapter "github.com/mersikovs/GophKeeper/internal/server/adapter/grpc"
 	minio "github.com/mersikovs/GophKeeper/internal/server/adapter/minio"
 	"github.com/mersikovs/GophKeeper/internal/server/adapter/postgres"
 	"github.com/mersikovs/GophKeeper/internal/server/config"
@@ -16,6 +16,8 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
+// Run запускает gRPC-сервер GophKeeper со всеми зависимостями и блокируется до
+// отмены ctx или ошибки сервера.
 func Run(ctx context.Context, cfg config.Config) error {
 	slog.Info("starting GophKeeper server", "grpc_addr", cfg.GRPCAddr)
 
@@ -31,7 +33,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 	}
 	defer st.Close()
 
-	blobStore, err := minio.NewMinIO(ctx, cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioUseSSL)
+	blobStore, err := minio.New(ctx, cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioUseSSL)
 	if err != nil {
 		slog.Error("failed to initialize blob storage", "err", err)
 		return err

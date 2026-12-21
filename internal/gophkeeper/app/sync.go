@@ -12,6 +12,7 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/shared/paths"
 )
 
+// SyncRepo — порт локального хранилища, нужный синхронизации
 type SyncRepo interface {
 	ListDirtyEntries(ctx context.Context, userID int64) ([]domain.Entry, error)
 	MarkSynced(ctx context.Context, userID int64, acks []domain.SyncAck) error
@@ -22,6 +23,7 @@ type SyncRepo interface {
 	SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string) error
 }
 
+// RemoteSync — порт удалённой синхронизации и blob-хранилища.
 type RemoteSync interface {
 	Push(ctx context.Context, token, deviceID string, changes []domain.RecordChange) (domain.PushResult, error)
 	Pull(ctx context.Context, token, deviceID string, sinceSeq int64) (domain.PullPage, error)
@@ -38,6 +40,8 @@ const (
 	syncPullLimit      = 100
 )
 
+// SyncSession — данные сессии, нужные операциям синхронизации: владелец, токен и
+// симметричный ключ.
 type SyncSession struct {
 	UserID int64
 	Token  string
@@ -346,13 +350,17 @@ func (s *Sync) pullRemote(
 	}
 }
 
+// SyncNotice — итог синхронизации
 type SyncNotice int
 
 const (
+	// SyncNoticeComplete — синхронизация завершена без конфликтов.
 	SyncNoticeComplete SyncNotice = iota
+	// SyncNoticeConflicts — есть конфликты, требующие разрешения.
 	SyncNoticeConflicts
 )
 
+// SyncResult — итог Sync.Run
 type SyncResult struct {
 	Sent      int
 	Pulled    int
@@ -392,6 +400,7 @@ func (c *conflictCollector) list() []Conflict {
 	return out
 }
 
+// Sync — для синхронизации клиента
 type Sync struct {
 	repo    SyncRepo
 	remote  RemoteSync
@@ -399,6 +408,8 @@ type Sync struct {
 	codec   Codec
 }
 
+// NewSync создаёт движок синхронизации с хранилищем, удалённым клиентом,
+// провайдером device_id и codec
 func NewSync(repo SyncRepo, remote RemoteSync, devices DeviceIDProvider, codec Codec) *Sync {
 	return &Sync{repo: repo, remote: remote, devices: devices, codec: codec}
 }
@@ -478,14 +489,19 @@ func (s *Sync) Run(ctx context.Context, sess SyncSession) (SyncResult, error) {
 	return s.Finalize(ctx, sess.Token, deviceID, since, sent, pulled, conflicts.list())
 }
 
+// ConflictNotice — результат разрешения конфликта.
 type ConflictNotice int
 
 const (
+	// ConflictNoticeLocalSaved — локальная версия сохранена на сервере.
 	ConflictNoticeLocalSaved ConflictNotice = iota
+	// ConflictNoticeRemoteChanged — сервер снова изменил запись, конфликт обновлён.
 	ConflictNoticeRemoteChanged
+	// ConflictNoticeServerAccepted — серверная версия применена локально.
 	ConflictNoticeServerAccepted
 )
 
+// ConflictResolution — результат разрешения конфликта.
 type ConflictResolution struct {
 	Updated *Conflict
 	Notice  ConflictNotice

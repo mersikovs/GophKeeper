@@ -243,7 +243,7 @@ func TestFileServiceRestoreErrors(t *testing.T) {
 	}{
 		{
 			name: "missing source",
-			prepare: func(t *testing.T, dir string) (string, []byte) {
+			prepare: func(_ *testing.T, dir string) (string, []byte) {
 				return filepath.Join(dir, "missing.bin"), testSymKey()
 			},
 			wantErr: os.ErrNotExist,

@@ -1,3 +1,4 @@
+// Package protocodec реализует Codec через protobuf-сообщения gophkeeper.v1
 package protocodec
 
 import (
@@ -6,12 +7,16 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// Codec сериализует доменные структуры клиента в protobuf и обратно.
 type Codec struct{}
 
+// MarshalEntryPayload кодирует EntryPayload в protobuf. Поддерживаются варианты
+// Text, Credentials, Card и File
 func (Codec) MarshalEntryPayload(payload domain.EntryPayload) ([]byte, error) {
 	return proto.Marshal(entryPayloadToPB(payload))
 }
 
+// UnmarshalEntryPayload разбирает protobuf в EntryPayload.
 func (Codec) UnmarshalEntryPayload(raw []byte) (domain.EntryPayload, error) {
 	var payload pb.EntryPayload
 	if err := proto.Unmarshal(raw, &payload); err != nil {
@@ -20,6 +25,7 @@ func (Codec) UnmarshalEntryPayload(raw []byte) (domain.EntryPayload, error) {
 	return entryPayloadFromPB(&payload), nil
 }
 
+// MarshalSyncEnvelope кодирует SyncEnvelope в protobuf-сообщение
 func (Codec) MarshalSyncEnvelope(envelope domain.SyncEnvelope) ([]byte, error) {
 	return proto.Marshal(&pb.SyncEnvelope{
 		Version:  envelope.Version,
@@ -30,6 +36,7 @@ func (Codec) MarshalSyncEnvelope(envelope domain.SyncEnvelope) ([]byte, error) {
 	})
 }
 
+// UnmarshalSyncEnvelope разбирает protobuf-сообщение в domain.SyncEnvelope
 func (Codec) UnmarshalSyncEnvelope(raw []byte) (domain.SyncEnvelope, error) {
 	var envelope pb.SyncEnvelope
 	if err := proto.Unmarshal(raw, &envelope); err != nil {
@@ -44,6 +51,7 @@ func (Codec) UnmarshalSyncEnvelope(raw []byte) (domain.SyncEnvelope, error) {
 	}, nil
 }
 
+// MarshalTransferPayload кодирует TransferPayload в protobuf для файла переноса.
 func (Codec) MarshalTransferPayload(payload domain.TransferPayload) ([]byte, error) {
 	return proto.Marshal(&pb.TransferPayload{
 		Version:         payload.Version,
@@ -54,6 +62,7 @@ func (Codec) MarshalTransferPayload(payload domain.TransferPayload) ([]byte, err
 	})
 }
 
+// UnmarshalTransferPayload разбирает protobuf в TransferPayload.
 func (Codec) UnmarshalTransferPayload(raw []byte) (domain.TransferPayload, error) {
 	var payload pb.TransferPayload
 	if err := proto.Unmarshal(raw, &payload); err != nil {

@@ -1,3 +1,5 @@
+// Package config разбирает конфигурацию клиента из флагов, переменных окружения
+// и JSON-файла, выбирая адрес сервера по приоритету и проверяя формат host:port.
 package config
 
 import (
@@ -18,7 +20,7 @@ const (
 	envServerAddr     = "GK_SERVER_ADDR"
 )
 
-// Config holds the client configuration.
+// Config — настройки клиента.
 type Config struct {
 	ServerAddr string
 }
@@ -27,6 +29,8 @@ type fileConfig struct {
 	ServerAddr *string `json:"server_address"`
 }
 
+// Parse собирает конфигурацию клиента из флагов, переменных окружения и
+// JSON-файла и проверяет адрес сервера.
 func Parse(args []string, getenv func(string) string, defaultPath string, output io.Writer) (Config, error) {
 	fs := flag.NewFlagSet("gophkeeper", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)

@@ -7,12 +7,14 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 )
 
+// EntryService — прикладной сервис записей
 type EntryService struct {
 	entries  EntryRepo
 	activity ActivityRepo
 	codec    Codec
 }
 
+// NewEntryService создаёт EntryService с репозиториями записей, журналом и сериализатором
 func NewEntryService(entries EntryRepo, activity ActivityRepo, codec Codec) *EntryService {
 	return &EntryService{entries: entries, activity: activity, codec: codec}
 }
@@ -71,20 +73,24 @@ func (s *EntryService) Delete(ctx context.Context, userID, entryID int64, kind s
 	return err
 }
 
+// List возвращает активные записи пользователя и логирует их количество.
 func (s *EntryService) List(ctx context.Context, userID int64) ([]domain.Entry, error) {
 	entries, err := s.entries.ListEntries(ctx, userID)
 	slog.Info("listEntries", "userID", userID, "count", len(entries), "err", err)
 	return entries, err
 }
 
+// ActivityService — прикладной сервис чтения локальной ленты активности.
 type ActivityService struct {
 	activity ActivityRepo
 }
 
+// NewActivityService создаёт ActivityService.
 func NewActivityService(activity ActivityRepo) *ActivityService {
 	return &ActivityService{activity: activity}
 }
 
+// List возвращает ленту действий пользователя.
 func (s *ActivityService) List(ctx context.Context, userID int64) ([]domain.Activity, error) {
 	return s.activity.ListActivities(ctx, userID)
 }

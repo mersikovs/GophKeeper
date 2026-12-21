@@ -2,6 +2,7 @@ package app
 
 import "github.com/mersikovs/GophKeeper/internal/gophkeeper/domain"
 
+// SyncStatus — сводка состояния синхронизации для отображения в UI
 type SyncStatus struct {
 	LocalActive  int64
 	LocalClean   int64
@@ -11,6 +12,8 @@ type SyncStatus struct {
 	Percent      int
 }
 
+// CalculateSyncStatus вычисляет SyncStatus по локальной статистике и данным
+// сервера.
 func CalculateSyncStatus(local domain.LocalSyncStats, serverActive, pendingPull int64) SyncStatus {
 	percent := 0
 	if local.Dirty == 0 && pendingPull == 0 {

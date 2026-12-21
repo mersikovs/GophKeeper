@@ -10,6 +10,8 @@ import (
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/storage"
 )
 
+// ListDirtyEntries возвращает записи пользователя с dirty = 1, включая
+// tombstone, в порядке возрастания ID.
 func (s *Store) ListDirtyEntries(ctx context.Context, userID int64) ([]storage.Entry, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT `+entryColumns+` FROM entries WHERE user_id = ? AND dirty = 1 ORDER BY id`,
@@ -31,6 +33,8 @@ func (s *Store) ListDirtyEntries(ctx context.Context, userID int64) ([]storage.E
 	return out, rows.Err()
 }
 
+// MarkSynced в одной транзакции сохраняет server_version и change_seq для
+// подтверждённых записей и сбрасывает dirty = 0.
 func (s *Store) MarkSynced(ctx context.Context, userID int64, acks []storage.SyncAck) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -51,6 +55,7 @@ func (s *Store) MarkSynced(ctx context.Context, userID int64, acks []storage.Syn
 	return tx.Commit()
 }
 
+// ApplyPulledChange применяет изменение, полученное с сервера.
 func (s *Store) ApplyPulledChange(ctx context.Context, userID int64, change storage.PulledChange) error {
 	if change.SyncID == "" {
 		return fmt.Errorf("полученное изменение не содержит sync_id")
@@ -93,6 +98,7 @@ func (s *Store) ApplyPulledChange(ctx context.Context, userID int64, change stor
 	return err
 }
 
+// GetSyncState возвращает курсор last_pulled_seq и время последней синхронизации.
 func (s *Store) GetSyncState(ctx context.Context, userID int64) (storage.SyncState, error) {
 	state := storage.SyncState{UserID: userID}
 	err := s.db.QueryRowContext(ctx,
@@ -108,6 +114,7 @@ func (s *Store) GetSyncState(ctx context.Context, userID int64) (storage.SyncSta
 	return state, nil
 }
 
+// GetLocalSyncStats считает локальные записи пользователя
 func (s *Store) GetLocalSyncStats(ctx context.Context, userID int64) (storage.LocalSyncStats, error) {
 	var stats storage.LocalSyncStats
 	err := s.db.QueryRowContext(ctx,
@@ -121,6 +128,7 @@ func (s *Store) GetLocalSyncStats(ctx context.Context, userID int64) (storage.Lo
 	return stats, err
 }
 
+// SetLastPulledSeq обновляет курсор синхронизаци
 func (s *Store) SetLastPulledSeq(ctx context.Context, userID, seq int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO sync_state(user_id, last_pulled_seq, last_sync_at)
@@ -133,6 +141,7 @@ func (s *Store) SetLastPulledSeq(ctx context.Context, userID, seq int64) error {
 	return err
 }
 
+// SetEntryBlobID сохраняет blob_id записи пользователя.
 func (s *Store) SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE entries SET blob_id = ? WHERE id = ? AND user_id = ?`,
