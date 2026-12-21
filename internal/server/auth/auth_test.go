@@ -1,9 +1,33 @@
 package auth
 
 import (
+	"context"
 	"encoding/hex"
 	"testing"
 )
+
+func TestUserID(t *testing.T) {
+	tests := []struct {
+		name   string
+		ctx    context.Context
+		want   int64
+		wantOK bool
+	}{
+		{name: "missing", ctx: context.Background(), want: 0, wantOK: false},
+		{name: "value", ctx: WithUserID(context.Background(), 42), want: 42, wantOK: true},
+		{name: "zero", ctx: WithUserID(context.Background(), 0), want: 0, wantOK: true},
+		{name: "nested", ctx: WithUserID(WithUserID(context.Background(), 1), 2), want: 2, wantOK: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := UserID(tt.ctx)
+			if got != tt.want || ok != tt.wantOK {
+				t.Fatalf("UserID() = (%d, %t), want (%d, %t)", got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
 
 func TestHashToken(t *testing.T) {
 	tests := []struct {
