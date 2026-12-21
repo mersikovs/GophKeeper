@@ -11,7 +11,7 @@ import (
 )
 
 func TestStoreUsersAndSessions(t *testing.T) {
-	store := requireSuite(t).store
+	store := requireSuite(t).Store
 	ctx := context.Background()
 
 	login := unique("user")
@@ -130,7 +130,7 @@ func TestStoreUsersAndSessions(t *testing.T) {
 }
 
 func TestStoreDevices(t *testing.T) {
-	store := requireSuite(t).store
+	store := requireSuite(t).Store
 	ctx := context.Background()
 
 	login := unique("device-user")
@@ -232,7 +232,7 @@ func TestStoreDevices(t *testing.T) {
 }
 
 func TestStoreSyncAndBlobs(t *testing.T) {
-	store := requireSuite(t).store
+	store := requireSuite(t).Store
 	ctx := context.Background()
 
 	login := unique("sync-user")
@@ -396,7 +396,7 @@ func TestStoreSyncAndBlobs(t *testing.T) {
 }
 
 func TestStoreLoginPending(t *testing.T) {
-	store := requireSuite(t).store
+	store := requireSuite(t).Store
 	ctx := context.Background()
 	now := time.Now()
 

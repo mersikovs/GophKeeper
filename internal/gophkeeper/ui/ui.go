@@ -96,25 +96,13 @@ func Run(version string, st Store, remote Remote, devices Devices, codec app.Cod
 
 	slog.Info("Start GophKeeper")
 
-	op := newOps()
-	defer op.shutdown()
-
 	var prog *tea.Program
-	m := model{
-		screen:       screenMenu,
-		version:      version,
-		store:        st,
-		devices:      devices,
-		codec:        codec,
-		ops:          op,
-		fileDriveIdx: homeDriveIndex(),
-		client:       remote,
-		progress:     progress.New(progress.WithDefaultBlend(), progress.WithWidth(40)),
-		sendProgress: func(percent float64) {
-			if prog != nil {
-				prog.Send(copyProgressMsg{percent: percent})
-			}
-		},
+	m := newModel(version, st, remote, devices, codec)
+	defer m.ops.shutdown()
+	m.sendProgress = func(percent float64) {
+		if prog != nil {
+			prog.Send(copyProgressMsg{percent: percent})
+		}
 	}
 
 	prog = tea.NewProgram(m, tea.WithFilter(quitFilter), tea.WithoutSignalHandler())
@@ -138,6 +126,20 @@ func Run(version string, st Store, remote Remote, devices Devices, codec app.Cod
 
 	_, err = prog.Run()
 	return err
+}
+
+func newModel(version string, st Store, remote Remote, devices Devices, codec app.Codec) model {
+	return model{
+		screen:       screenMenu,
+		version:      version,
+		store:        st,
+		devices:      devices,
+		codec:        codec,
+		ops:          newOps(),
+		fileDriveIdx: homeDriveIndex(),
+		client:       remote,
+		progress:     progress.New(progress.WithDefaultBlend(), progress.WithWidth(40)),
+	}
 }
 
 // Update обрабатывает сообщения Bubble Tea

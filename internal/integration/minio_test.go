@@ -13,7 +13,7 @@ func TestBlobStore(t *testing.T) {
 	suite := requireSuite(t)
 	ctx := context.Background()
 
-	if _, err := minioadapter.New(ctx, suite.blobEndpoint, testBlobUser, testBlobSecret, testBucket, false); err != nil {
+	if _, err := minioadapter.New(ctx, suite.BlobEndpoint, testBlobUser, testBlobSecret, testBucket, false); err != nil {
 		t.Fatalf("New(existing bucket) error = %v", err)
 	}
 
@@ -21,7 +21,7 @@ func TestBlobStore(t *testing.T) {
 	blobID := unique("blob")
 	data := []byte("hello blob storage")
 
-	if err := suite.blobs.Put(ctx, userID, blobID, bytes.NewReader(data), int64(len(data))); err != nil {
+	if err := suite.Blobs.Put(ctx, userID, blobID, bytes.NewReader(data), int64(len(data))); err != nil {
 		t.Fatalf("Put() error = %v", err)
 	}
 
@@ -37,7 +37,7 @@ func TestBlobStore(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rc, err := suite.blobs.Get(ctx, userID, blobID, tt.offset, tt.size)
+			rc, err := suite.Blobs.Get(ctx, userID, blobID, tt.offset, tt.size)
 			if err != nil {
 				t.Fatalf("Get() error = %v", err)
 			}
@@ -52,13 +52,13 @@ func TestBlobStore(t *testing.T) {
 		})
 	}
 
-	if _, err := suite.blobs.Get(ctx, userID, unique("missing"), 0, 10); err == nil {
+	if _, err := suite.Blobs.Get(ctx, userID, unique("missing"), 0, 10); err == nil {
 		t.Fatal("Get(missing) error = nil, want error")
 	}
-	if err := suite.blobs.Delete(ctx, userID, blobID); err != nil {
+	if err := suite.Blobs.Delete(ctx, userID, blobID); err != nil {
 		t.Fatalf("Delete() error = %v", err)
 	}
-	if _, err := suite.blobs.Get(ctx, userID, blobID, 0, int64(len(data))); err == nil {
+	if _, err := suite.Blobs.Get(ctx, userID, blobID, 0, int64(len(data))); err == nil {
 		t.Fatal("Get(deleted) error = nil, want error")
 	}
 }

@@ -216,7 +216,7 @@ func TestGRPCEndToEnd(t *testing.T) {
 		if err := client.UploadBlob(ctx, token, blobID, uploadPath); err != nil {
 			t.Fatalf("UploadBlob() error = %v", err)
 		}
-		size, err := suite.store.GetBlobSize(ctx, userID, blobID)
+		size, err := suite.Store.GetBlobSize(ctx, userID, blobID)
 		if err != nil {
 			t.Fatalf("GetBlobSize() error = %v", err)
 		}
@@ -262,7 +262,7 @@ func TestGRPCEndToEnd(t *testing.T) {
 		if _, err := rawClient.Delete(rawCtx, &pb.DeleteBlobRequest{BlobId: blobID}); err != nil {
 			t.Fatalf("raw Delete() error = %v", err)
 		}
-		if _, err := suite.store.GetBlobSize(ctx, userID, blobID); !errors.Is(err, postgresadapter.ErrBlobNotFound) {
+		if _, err := suite.Store.GetBlobSize(ctx, userID, blobID); !errors.Is(err, postgresadapter.ErrBlobNotFound) {
 			t.Fatalf("GetBlobSize() after delete error = %v, want ErrBlobNotFound", err)
 		}
 	})
