@@ -57,7 +57,10 @@ func startHeadlessProgram(t *testing.T, m model) *headlessProgram {
 	t.Cleanup(func() {
 		prog.Quit()
 		select {
-		case <-done:
+		case err := <-done:
+			if err != nil {
+				t.Errorf("program exited with error: %v", err)
+			}
 		case <-time.After(5 * time.Second):
 			prog.Kill()
 		}

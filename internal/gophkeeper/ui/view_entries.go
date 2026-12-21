@@ -177,6 +177,8 @@ func (m model) viewForm(b *strings.Builder) {
 		b.WriteString("Внимание: переносится только ключ шифрования. Записи и файлы должны быть уже синхронизированы с сервером.\n\n")
 	case screenTransferImport:
 		b.WriteString("Импорт ключа с другого устройства\n\n")
+	default:
+		// Остальные экраны с формой не требуют заголовка.
 	}
 	if m.form != nil {
 		b.WriteString(m.form.View())
