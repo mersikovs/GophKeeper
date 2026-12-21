@@ -173,6 +173,7 @@ func testSync(repo SyncRepo, remote RemoteSync) *Sync {
 func TestApplyRemoteRecordSuccess(t *testing.T) {
 	symKey := testSymKey()
 	ciphertext, err := EncryptSyncEnvelope(testCodec(), symKey, domain.Entry{
+		SyncID:   "sync-1",
 		Kind:     domain.KindText,
 		Title:    "note",
 		Metadata: map[string]string{"env": "prod"},
@@ -251,6 +252,7 @@ func TestApplyRemoteRecordFile(t *testing.T) {
 		t.Fatalf("EncryptEntryPayload: %v", err)
 	}
 	ciphertext, err := EncryptSyncEnvelope(testCodec(), symKey, domain.Entry{
+		SyncID:  "sync-file",
 		Kind:    domain.KindFile,
 		Title:   "doc",
 		Payload: encryptedPayload,
@@ -303,7 +305,7 @@ func TestApplyRemoteRecordErrors(t *testing.T) {
 
 	symKey := testSymKey()
 	codec := testCodec()
-	validCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{Kind: domain.KindText, Title: "note"})
+	validCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{SyncID: "sync-1", Kind: domain.KindText, Title: "note"})
 	if err != nil {
 		t.Fatalf("EncryptSyncEnvelope: %v", err)
 	}
@@ -315,6 +317,7 @@ func TestApplyRemoteRecordErrors(t *testing.T) {
 		t.Fatalf("EncryptEntryPayload: %v", err)
 	}
 	fileCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{
+		SyncID:  "sync-1",
 		Kind:    domain.KindFile,
 		Payload: encryptedFilePayload,
 	})
@@ -327,6 +330,7 @@ func TestApplyRemoteRecordErrors(t *testing.T) {
 		t.Fatalf("Encrypt: %v", err)
 	}
 	corruptedFileCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{
+		SyncID:  "sync-1",
 		Kind:    domain.KindFile,
 		Payload: badPayload,
 	})
@@ -335,6 +339,7 @@ func TestApplyRemoteRecordErrors(t *testing.T) {
 	}
 
 	unreadableFileCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{
+		SyncID:  "sync-1",
 		Kind:    domain.KindFile,
 		Payload: []byte("not encrypted"),
 	})
@@ -347,6 +352,7 @@ func TestApplyRemoteRecordErrors(t *testing.T) {
 		t.Fatalf("EncryptEntryPayload: %v", err)
 	}
 	missingMetadataCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{
+		SyncID:  "sync-1",
 		Kind:    domain.KindFile,
 		Payload: emptyFilePayload,
 	})
@@ -371,6 +377,13 @@ func TestApplyRemoteRecordErrors(t *testing.T) {
 			codec:   codec,
 			symKey:  make([]byte, 32),
 			rec:     domain.SyncRecord{RecordID: "sync-1", Version: 1, ChangeSeq: 2, Ciphertext: validCiphertext},
+			wantErr: "не удалось расшифровать запись с сервера",
+		},
+		{
+			name:    "ciphertext from another record",
+			codec:   codec,
+			symKey:  symKey,
+			rec:     domain.SyncRecord{RecordID: "sync-2", Version: 1, ChangeSeq: 2, Ciphertext: validCiphertext},
 			wantErr: "не удалось расшифровать запись с сервера",
 		},
 		{

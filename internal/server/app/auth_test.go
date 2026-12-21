@@ -463,3 +463,25 @@ func TestAuthLoginFinishSessionError(t *testing.T) {
 	_, err := auth.LoginFinish(ctx, exchangeID, ke3, "127.0.0.1")
 	requireAppError(t, err, CodeInternal, "не удалось создать сессию")
 }
+
+func TestAuthIssueSessionUsesInjectedClock(t *testing.T) {
+	st := newFakeAuthStore()
+	auth := newTestAuth(t, st)
+	fixedNow := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
+	auth.now = func() time.Time { return fixedNow }
+
+	sess, err := auth.issueSession(context.Background(), 42)
+	if err != nil {
+		t.Fatalf("issueSession: %v", err)
+	}
+	if sess.UserID != 42 || sess.Token == "" {
+		t.Fatalf("session = %+v, want non-empty token for user 42", sess)
+	}
+	if len(st.sessions) != 1 {
+		t.Fatalf("stored sessions = %d, want 1", len(st.sessions))
+	}
+	want := fixedNow.Add(auth.ttl)
+	if !st.sessions[0].expiresAt.Equal(want) {
+		t.Fatalf("expiresAt = %v, want %v", st.sessions[0].expiresAt, want)
+	}
+}

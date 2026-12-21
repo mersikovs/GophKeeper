@@ -59,7 +59,7 @@ func (s *Sync) applyRemoteRecord(ctx context.Context, sess SyncSession, rec doma
 		})
 	}
 
-	env, err := DecryptSyncEnvelope(s.codec, sess.SymKey, rec.Ciphertext)
+	env, err := DecryptSyncEnvelope(s.codec, sess.SymKey, rec.RecordID, rec.Ciphertext)
 	if err != nil {
 		return err
 	}
@@ -526,6 +526,9 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 	var ciphertext []byte
 	blobID := ""
 	if !c.Local.Deleted {
+		if c.Local.SyncID != c.SyncID {
+			return ConflictResolution{}, errors.New("идентификатор записи конфликта не совпадает с локальной записью")
+		}
 		ciphertext, err = EncryptSyncEnvelope(s.codec, sess.SymKey, c.Local)
 		if err != nil {
 			return ConflictResolution{}, err

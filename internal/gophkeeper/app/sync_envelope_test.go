@@ -19,6 +19,7 @@ func TestSyncEnvelopeRoundTrip(t *testing.T) {
 		{
 			name: "credentials with metadata",
 			entry: domain.Entry{
+				SyncID:   "rec-1",
 				Kind:     domain.KindCredentials,
 				Title:    "mail",
 				Metadata: map[string]string{"env": "prod"},
@@ -28,13 +29,15 @@ func TestSyncEnvelopeRoundTrip(t *testing.T) {
 		{
 			name: "text without metadata and payload",
 			entry: domain.Entry{
-				Kind:  domain.KindText,
-				Title: "note",
+				SyncID: "rec-2",
+				Kind:   domain.KindText,
+				Title:  "note",
 			},
 		},
 		{
 			name: "unicode title and metadata",
 			entry: domain.Entry{
+				SyncID:   "rec-3",
 				Kind:     domain.KindText,
 				Title:    "заметка 🔐",
 				Metadata: map[string]string{"язык": "русский", "empty": ""},
@@ -44,6 +47,7 @@ func TestSyncEnvelopeRoundTrip(t *testing.T) {
 		{
 			name: "file with binary payload",
 			entry: domain.Entry{
+				SyncID:   "rec-4",
 				Kind:     domain.KindFile,
 				Title:    "archive.bin",
 				Metadata: map[string]string{"mime": "application/octet-stream"},
@@ -60,7 +64,7 @@ func TestSyncEnvelopeRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatalf("EncryptSyncEnvelope: %v", err)
 			}
-			env, err := DecryptSyncEnvelope(codec, symKey, ciphertext)
+			env, err := DecryptSyncEnvelope(codec, symKey, tt.entry.SyncID, ciphertext)
 			if err != nil {
 				t.Fatalf("DecryptSyncEnvelope: %v", err)
 			}
@@ -146,8 +150,9 @@ func TestEncryptSyncEnvelopeErrors(t *testing.T) {
 func TestDecryptSyncEnvelopeErrors(t *testing.T) {
 	symKey := testSymKey()
 	codec := testCodec()
+	const recordID = "rec-1"
 
-	validCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{Kind: domain.KindText})
+	validCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{SyncID: recordID, Kind: domain.KindText})
 	if err != nil {
 		t.Fatalf("EncryptSyncEnvelope: %v", err)
 	}
@@ -155,11 +160,19 @@ func TestDecryptSyncEnvelopeErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MarshalSyncEnvelope: %v", err)
 	}
-	unsupportedVersionCiphertext, err := crypto.Encrypt(symKey, unsupportedRaw, nil)
+	unsupportedVersionCiphertext, err := crypto.Encrypt(symKey, unsupportedRaw, syncEnvelopeAAD(recordID))
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
-	malformedCiphertext, err := crypto.Encrypt(symKey, []byte{0xff, 0xff, 0xff}, nil)
+	malformedCiphertext, err := crypto.Encrypt(symKey, []byte{0xff, 0xff, 0xff}, syncEnvelopeAAD(recordID))
+	if err != nil {
+		t.Fatalf("Encrypt: %v", err)
+	}
+	legacyRaw, err := codec.MarshalSyncEnvelope(domain.SyncEnvelope{Version: syncEnvelopeVersion, Kind: domain.KindText})
+	if err != nil {
+		t.Fatalf("MarshalSyncEnvelope: %v", err)
+	}
+	legacyCiphertext, err := crypto.Encrypt(symKey, legacyRaw, nil)
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
@@ -167,30 +180,49 @@ func TestDecryptSyncEnvelopeErrors(t *testing.T) {
 	tests := []struct {
 		name       string
 		symKey     []byte
+		recordID   string
 		ciphertext []byte
 		wantSubstr string
 	}{
 		{
 			name:       "wrong key",
 			symKey:     make([]byte, 32),
+			recordID:   recordID,
 			ciphertext: validCiphertext,
+			wantSubstr: "не удалось расшифровать запись с сервера",
+		},
+		{
+			name:       "wrong record id",
+			symKey:     symKey,
+			recordID:   "rec-2",
+			ciphertext: validCiphertext,
+			wantSubstr: "не удалось расшифровать запись с сервера",
+		},
+		{
+			name:       "legacy envelope without aad",
+			symKey:     symKey,
+			recordID:   recordID,
+			ciphertext: legacyCiphertext,
 			wantSubstr: "не удалось расшифровать запись с сервера",
 		},
 		{
 			name:       "corrupted ciphertext",
 			symKey:     symKey,
+			recordID:   recordID,
 			ciphertext: []byte("not-a-ciphertext"),
 			wantSubstr: "не удалось расшифровать запись с сервера",
 		},
 		{
 			name:       "unsupported version",
 			symKey:     symKey,
+			recordID:   recordID,
 			ciphertext: unsupportedVersionCiphertext,
 			wantSubstr: "неподдерживаемая версия sync-envelope: 99",
 		},
 		{
 			name:       "malformed protobuf",
 			symKey:     symKey,
+			recordID:   recordID,
 			ciphertext: malformedCiphertext,
 			wantSubstr: "повреждён sync-envelope",
 		},
@@ -198,7 +230,7 @@ func TestDecryptSyncEnvelopeErrors(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := DecryptSyncEnvelope(codec, tt.symKey, tt.ciphertext)
+			got, err := DecryptSyncEnvelope(codec, tt.symKey, tt.recordID, tt.ciphertext)
 			if err == nil || !strings.Contains(err.Error(), tt.wantSubstr) {
 				t.Fatalf("err = %v, want error containing %q", err, tt.wantSubstr)
 			}

@@ -50,7 +50,7 @@ func TestSyncResolveLocalAccepted(t *testing.T) {
 	if change.RecordID != "sync-1" || change.BaseVersion != 2 || change.Deleted || change.BlobID != "blob-local" {
 		t.Fatalf("unexpected change: %+v", change)
 	}
-	envelope, err := DecryptSyncEnvelope(testCodec(), symKey, change.Ciphertext)
+	envelope, err := DecryptSyncEnvelope(testCodec(), symKey, change.RecordID, change.Ciphertext)
 	if err != nil {
 		t.Fatalf("DecryptSyncEnvelope: %v", err)
 	}
@@ -184,6 +184,7 @@ func TestSyncAcceptServer(t *testing.T) {
 	symKey := testSymKey()
 	codec := testCodec()
 	textCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{
+		SyncID:   "sync-1",
 		Kind:     domain.KindText,
 		Title:    "server",
 		Metadata: map[string]string{"env": "prod"},
@@ -200,6 +201,7 @@ func TestSyncAcceptServer(t *testing.T) {
 		t.Fatalf("EncryptEntryPayload: %v", err)
 	}
 	fileCiphertext, err := EncryptSyncEnvelope(codec, symKey, domain.Entry{
+		SyncID:  "sync-file",
 		Kind:    domain.KindFile,
 		Payload: encryptedFilePayload,
 	})
@@ -314,6 +316,14 @@ func TestSyncAcceptServer(t *testing.T) {
 			name:          "decrypt error",
 			symKey:        make([]byte, 32),
 			conflict:      Conflict{SyncID: "sync-1", RemoteVersion: 1, RemoteChangeSeq: 2, RemoteCiphertext: textCiphertext},
+			wantErrSubstr: "не удалось расшифровать запись с сервера",
+			wantApplied:   0,
+			wantDownload:  false,
+		},
+		{
+			name:          "ciphertext from another record",
+			symKey:        symKey,
+			conflict:      Conflict{SyncID: "sync-2", RemoteVersion: 1, RemoteChangeSeq: 2, RemoteCiphertext: textCiphertext},
 			wantErrSubstr: "не удалось расшифровать запись с сервера",
 			wantApplied:   0,
 			wantDownload:  false,

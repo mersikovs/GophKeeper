@@ -29,10 +29,8 @@ func (f *fakeSessionStore) DeleteSessionsByUser(context.Context, int64) error { 
 
 func TestIssueSession(t *testing.T) {
 	st := &fakeSessionStore{}
-	ttl := 5 * time.Minute
-	before := time.Now()
-	token, err := IssueSession(context.Background(), st, 42, ttl)
-	after := time.Now()
+	expiresAt := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	token, err := IssueSession(context.Background(), st, 42, expiresAt)
 	if err != nil {
 		t.Fatalf("IssueSession: %v", err)
 	}
@@ -50,15 +48,15 @@ func TestIssueSession(t *testing.T) {
 	if string(st.tokenHash) != string(wantHash[:]) {
 		t.Fatalf("tokenHash = %x, want %x", st.tokenHash, wantHash)
 	}
-	if st.expiresAt.Before(before.Add(ttl)) || st.expiresAt.After(after.Add(ttl)) {
-		t.Fatalf("expiresAt = %v, want between %v and %v", st.expiresAt, before.Add(ttl), after.Add(ttl))
+	if !st.expiresAt.Equal(expiresAt) {
+		t.Fatalf("expiresAt = %v, want %v", st.expiresAt, expiresAt)
 	}
 }
 
 func TestIssueSessionStoreError(t *testing.T) {
 	want := errors.New("db down")
 	st := &fakeSessionStore{err: want}
-	token, err := IssueSession(context.Background(), st, 42, time.Minute)
+	token, err := IssueSession(context.Background(), st, 42, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	if !errors.Is(err, want) {
 		t.Fatalf("err = %v, want %v", err, want)
 	}

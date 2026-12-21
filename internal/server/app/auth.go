@@ -276,7 +276,8 @@ func (a *Auth) CleanupExpiredPending(ctx context.Context) (int64, error) {
 }
 
 func (a *Auth) issueSession(ctx context.Context, userID int64) (Session, error) {
-	token, err := IssueSession(ctx, a.store, userID, a.ttl)
+	expiresAt := a.now().Add(a.ttl)
+	token, err := IssueSession(ctx, a.store, userID, expiresAt)
 	if err != nil {
 		return Session{}, internal("не удалось создать сессию", err)
 	}
