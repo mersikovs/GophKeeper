@@ -17,6 +17,7 @@ type SyncStore interface {
 	GetSyncState(ctx context.Context, userID, sinceSeq int64) (active, total, latestSeq, changesSince int64, err error)
 	MinActiveDeviceSeq(ctx context.Context, userID int64) (int64, bool, error)
 	RevokeDevice(ctx context.Context, userID int64, deviceID string, now time.Time) error
+	ListDevices(ctx context.Context, userID int64) ([]domain.Device, error)
 	DeleteRetiredTombstones(ctx context.Context, userID, minSeq int64) error
 }
 

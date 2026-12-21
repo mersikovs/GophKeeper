@@ -169,6 +169,16 @@ func TestLoad(t *testing.T) {
 			wantErr: "GK_DB_MAX_CONN_IDLE_TIME must be positive",
 		},
 		{
+			name:    "zero session ttl",
+			env:     mergeEnv(required, map[string]string{"GK_SESSION_TTL": "0s"}),
+			wantErr: "GK_SESSION_TTL must be positive",
+		},
+		{
+			name:    "negative session ttl",
+			env:     mergeEnv(required, map[string]string{"GK_SESSION_TTL": "-1h"}),
+			wantErr: "GK_SESSION_TTL must be positive",
+		},
+		{
 			name:    "tls cert without key",
 			env:     mergeEnv(required, map[string]string{"GK_TLS_CERT": "/certs/server.crt"}),
 			wantErr: "GK_TLS_CERT and GK_TLS_KEY must be set together",

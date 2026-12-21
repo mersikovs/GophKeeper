@@ -129,6 +129,27 @@ func (c *Client) RevokeDevice(ctx context.Context, token, deviceID string) error
 	return nil
 }
 
+// ListDevices возвращает активные устройства пользователя с таймаутом 10 секунд.
+func (c *Client) ListDevices(ctx context.Context, token string) ([]domain.Device, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	ctx = authContext(ctx, token)
+
+	resp, err := c.sync.ListDevices(ctx, &pb.ListDevicesRequest{})
+	if err != nil {
+		return nil, rpcError(err)
+	}
+	out := make([]domain.Device, len(resp.GetDevices()))
+	for i, d := range resp.GetDevices() {
+		out[i] = domain.Device{
+			DeviceID:       d.GetDeviceId(),
+			LastAppliedSeq: d.GetLastAppliedSeq(),
+			LastSeenAtUnix: d.GetLastSeenAtUnix(),
+		}
+	}
+	return out, nil
+}
+
 // State возвращает статистику синхронизации устройства
 func (c *Client) State(ctx context.Context, token, deviceID string, sinceSeq int64) (domain.SyncStateResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)

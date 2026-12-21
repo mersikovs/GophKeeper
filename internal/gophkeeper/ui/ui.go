@@ -266,6 +266,15 @@ func (m *model) clampActivityOffset() {
 	m.activitiesOffset = min(max(m.activitiesOffset, 0), n-page)
 }
 
+func (m *model) clampDeviceCursor() {
+	n := len(m.deviceList)
+	if n == 0 {
+		m.deviceCursor = 0
+		return
+	}
+	m.deviceCursor = min(max(m.deviceCursor, 0), n-1)
+}
+
 func (m model) findEntryMeta(id int64) map[string]string {
 	for _, e := range m.entries {
 		if e.ID == id {

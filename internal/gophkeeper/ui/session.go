@@ -111,6 +111,7 @@ func (m *model) logout() tea.Cmd {
 	m.deleteEntryID = 0
 	m.deleteEntryTitle = ""
 	m.deleteEntryKind = ""
+	m.editingEntryID = 0
 	m.syncing = false
 	m.conflicts = nil
 	m.conflictIdx = 0
@@ -125,5 +126,12 @@ func (m *model) logout() tea.Cmd {
 	m.activities = nil
 	m.activitiesErr = nil
 	m.activitiesOffset = 0
+	m.deviceList = nil
+	m.deviceCurrentID = ""
+	m.deviceErr = nil
+	m.deviceCursor = 0
+	m.devicesLoaded = false
+	m.deviceConfirming = false
+	m.revokeDeviceID = ""
 	return logoutRequestCmd(m.cmdCtx(), client, token)
 }

@@ -25,9 +25,9 @@ type TransferPayload struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Version         int32                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
 	Login           string                 `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
-	ServerUserId    int64                  `protobuf:"varint,4,opt,name=server_user_id,json=serverUserId,proto3" json:"server_user_id,omitempty"`
-	KdfSalt         string                 `protobuf:"bytes,6,opt,name=kdf_salt,json=kdfSalt,proto3" json:"kdf_salt,omitempty"`
-	ProtectedSymKey string                 `protobuf:"bytes,7,opt,name=protected_sym_key,json=protectedSymKey,proto3" json:"protected_sym_key,omitempty"`
+	ServerUserId    int64                  `protobuf:"varint,3,opt,name=server_user_id,json=serverUserId,proto3" json:"server_user_id,omitempty"`
+	KdfSalt         string                 `protobuf:"bytes,4,opt,name=kdf_salt,json=kdfSalt,proto3" json:"kdf_salt,omitempty"`
+	ProtectedSymKey string                 `protobuf:"bytes,5,opt,name=protected_sym_key,json=protectedSymKey,proto3" json:"protected_sym_key,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -105,9 +105,9 @@ const file_proto_gophkeeper_v1_transfer_proto_rawDesc = "" +
 	"\x0fTransferPayload\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x05R\aversion\x12\x14\n" +
 	"\x05login\x18\x02 \x01(\tR\x05login\x12$\n" +
-	"\x0eserver_user_id\x18\x04 \x01(\x03R\fserverUserId\x12\x19\n" +
-	"\bkdf_salt\x18\x06 \x01(\tR\akdfSalt\x12*\n" +
-	"\x11protected_sym_key\x18\a \x01(\tR\x0fprotectedSymKeyBUZSgithub.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1;gophkeeperv1b\x06proto3"
+	"\x0eserver_user_id\x18\x03 \x01(\x03R\fserverUserId\x12\x19\n" +
+	"\bkdf_salt\x18\x04 \x01(\tR\akdfSalt\x12*\n" +
+	"\x11protected_sym_key\x18\x05 \x01(\tR\x0fprotectedSymKeyBUZSgithub.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1;gophkeeperv1b\x06proto3"
 
 var (
 	file_proto_gophkeeper_v1_transfer_proto_rawDescOnce sync.Once

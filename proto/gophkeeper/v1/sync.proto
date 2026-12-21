@@ -38,6 +38,7 @@ service SyncService {
   rpc Ack(AckRequest) returns (AckResponse);
   rpc State(SyncStateRequest) returns (SyncStateResponse);
   rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
 }
 
 message RevokeDeviceRequest {
@@ -45,6 +46,18 @@ message RevokeDeviceRequest {
 }
 
 message RevokeDeviceResponse {}
+
+message ListDevicesRequest {}
+
+message Device {
+  string device_id = 1;
+  int64 last_applied_seq = 2;
+  int64 last_seen_at_unix = 3;
+}
+
+message ListDevicesResponse {
+  repeated Device devices = 1;
+}
 
 message SyncStateRequest {
   int64 since_seq = 1;

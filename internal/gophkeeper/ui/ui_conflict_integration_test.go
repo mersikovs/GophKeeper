@@ -107,17 +107,17 @@ func TestUIConflictResolution(t *testing.T) {
 	t.Cleanup(mB.ops.shutdown)
 	ui := startHeadlessProgram(t, mB)
 	ui.enter()
-	ui.waitFor("login login field", func(m model) bool {
-		return m.screen == screenLogin && m.form != nil && m.form.GetFocusedField().GetKey() == "login"
+	ui.waitFor("login login field", func(m uiSnapshot) bool {
+		return m.screen == screenLogin && m.hasForm && m.focusedKey == "login"
 	})
 	ui.text(login)
 	ui.enter()
-	ui.waitFor("login password field", func(m model) bool {
-		return m.form != nil && m.form.GetFocusedField().GetKey() == "password"
+	ui.waitFor("login password field", func(m uiSnapshot) bool {
+		return m.hasForm && m.focusedKey == "password"
 	})
 	ui.text(password)
 	ui.enter()
-	ui.waitFor("welcome screen", func(m model) bool {
+	ui.waitFor("welcome screen", func(m uiSnapshot) bool {
 		return m.screen == screenWelcome && m.loggedIn && !m.syncing
 	})
 
@@ -156,20 +156,20 @@ func TestUIConflictResolution(t *testing.T) {
 	}
 
 	ui.key(tea.Key{Code: 's', Text: "s"})
-	conflictModel := ui.waitFor("conflict screen", func(m model) bool {
-		return m.screen == screenConflict && len(m.conflicts) == 2 && !m.syncing && m.conflictIdx == 0
+	conflictModel := ui.waitFor("conflict screen", func(m uiSnapshot) bool {
+		return m.screen == screenConflict && m.conflictCount == 2 && !m.syncing && m.conflictIdx == 0
 	})
-	if !strings.Contains(conflictModel.View().Content, "B-one") {
-		t.Fatalf("conflict view does not show local entry title: %s", conflictModel.View().Content)
+	if !strings.Contains(conflictModel.view, "B-one") {
+		t.Fatalf("conflict view does not show local entry title: %s", conflictModel.view)
 	}
 
 	ui.key(tea.Key{Code: 'l', Text: "l"})
-	ui.waitFor("one conflict remains", func(m model) bool {
-		return m.screen == screenConflict && len(m.conflicts) == 1
+	ui.waitFor("one conflict remains", func(m uiSnapshot) bool {
+		return m.screen == screenConflict && m.conflictCount == 1
 	})
 	ui.key(tea.Key{Code: 's', Text: "s"})
-	ui.waitFor("conflicts resolved", func(m model) bool {
-		return m.screen == screenWelcome && len(m.conflicts) == 0
+	ui.waitFor("conflicts resolved", func(m uiSnapshot) bool {
+		return m.screen == screenWelcome && m.conflictCount == 0
 	})
 
 	finalEntries, err := stB.ListEntries(ctx, userBID)

@@ -109,6 +109,27 @@ func (s *SyncService) RevokeDevice(ctx context.Context, req *pb.RevokeDeviceRequ
 	return &pb.RevokeDeviceResponse{}, nil
 }
 
+// ListDevices возвращает активные устройства пользователя.
+func (s *SyncService) ListDevices(ctx context.Context, _ *pb.ListDevicesRequest) (*pb.ListDevicesResponse, error) {
+	userID, ok := auth.UserID(ctx)
+	if !ok {
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	}
+	devices, err := s.sync.ListDevices(ctx, userID)
+	if err != nil {
+		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/ListDevices", err)
+	}
+	out := make([]*pb.Device, 0, len(devices))
+	for _, d := range devices {
+		out = append(out, &pb.Device{
+			DeviceId:       d.DeviceID,
+			LastAppliedSeq: d.LastAppliedSeq,
+			LastSeenAtUnix: d.LastSeenAt.Unix(),
+		})
+	}
+	return &pb.ListDevicesResponse{Devices: out}, nil
+}
+
 // State возвращает статистику синхронизации пользователя для устройства.
 func (s *SyncService) State(ctx context.Context, req *pb.SyncStateRequest) (*pb.SyncStateResponse, error) {
 	userID, ok := auth.UserID(ctx)

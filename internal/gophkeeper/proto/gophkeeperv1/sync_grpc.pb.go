@@ -418,6 +418,7 @@ const (
 	SyncService_Ack_FullMethodName          = "/gophkeeper.v1.SyncService/Ack"
 	SyncService_State_FullMethodName        = "/gophkeeper.v1.SyncService/State"
 	SyncService_RevokeDevice_FullMethodName = "/gophkeeper.v1.SyncService/RevokeDevice"
+	SyncService_ListDevices_FullMethodName  = "/gophkeeper.v1.SyncService/ListDevices"
 )
 
 // SyncServiceClient is the client API for SyncService service.
@@ -429,6 +430,7 @@ type SyncServiceClient interface {
 	Ack(ctx context.Context, in *AckRequest, opts ...grpc.CallOption) (*AckResponse, error)
 	State(ctx context.Context, in *SyncStateRequest, opts ...grpc.CallOption) (*SyncStateResponse, error)
 	RevokeDevice(ctx context.Context, in *RevokeDeviceRequest, opts ...grpc.CallOption) (*RevokeDeviceResponse, error)
+	ListDevices(ctx context.Context, in *ListDevicesRequest, opts ...grpc.CallOption) (*ListDevicesResponse, error)
 }
 
 type syncServiceClient struct {
@@ -489,6 +491,16 @@ func (c *syncServiceClient) RevokeDevice(ctx context.Context, in *RevokeDeviceRe
 	return out, nil
 }
 
+func (c *syncServiceClient) ListDevices(ctx context.Context, in *ListDevicesRequest, opts ...grpc.CallOption) (*ListDevicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListDevicesResponse)
+	err := c.cc.Invoke(ctx, SyncService_ListDevices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SyncServiceServer is the server API for SyncService service.
 // All implementations must embed UnimplementedSyncServiceServer
 // for forward compatibility.
@@ -498,6 +510,7 @@ type SyncServiceServer interface {
 	Ack(context.Context, *AckRequest) (*AckResponse, error)
 	State(context.Context, *SyncStateRequest) (*SyncStateResponse, error)
 	RevokeDevice(context.Context, *RevokeDeviceRequest) (*RevokeDeviceResponse, error)
+	ListDevices(context.Context, *ListDevicesRequest) (*ListDevicesResponse, error)
 	mustEmbedUnimplementedSyncServiceServer()
 }
 
@@ -522,6 +535,9 @@ func (UnimplementedSyncServiceServer) State(context.Context, *SyncStateRequest) 
 }
 func (UnimplementedSyncServiceServer) RevokeDevice(context.Context, *RevokeDeviceRequest) (*RevokeDeviceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeDevice not implemented")
+}
+func (UnimplementedSyncServiceServer) ListDevices(context.Context, *ListDevicesRequest) (*ListDevicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDevices not implemented")
 }
 func (UnimplementedSyncServiceServer) mustEmbedUnimplementedSyncServiceServer() {}
 func (UnimplementedSyncServiceServer) testEmbeddedByValue()                     {}
@@ -634,6 +650,24 @@ func _SyncService_RevokeDevice_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SyncService_ListDevices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListDevicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SyncServiceServer).ListDevices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SyncService_ListDevices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SyncServiceServer).ListDevices(ctx, req.(*ListDevicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SyncService_ServiceDesc is the grpc.ServiceDesc for SyncService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -660,6 +694,10 @@ var SyncService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeDevice",
 			Handler:    _SyncService_RevokeDevice_Handler,
+		},
+		{
+			MethodName: "ListDevices",
+			Handler:    _SyncService_ListDevices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

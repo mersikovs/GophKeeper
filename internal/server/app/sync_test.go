@@ -42,6 +42,9 @@ type fakeSyncStore struct {
 	revokedDeviceID string
 	revokeErr       error
 
+	listDevices    []domain.Device
+	listDevicesErr error
+
 	retiredBlobs   []string
 	listBlobsErr   error
 	deletedBlobIDs []string
@@ -87,6 +90,10 @@ func (f *fakeSyncStore) MinActiveDeviceSeq(context.Context, int64) (int64, bool,
 func (f *fakeSyncStore) RevokeDevice(_ context.Context, _ int64, deviceID string, _ time.Time) error {
 	f.revokedDeviceID = deviceID
 	return f.revokeErr
+}
+
+func (f *fakeSyncStore) ListDevices(context.Context, int64) ([]domain.Device, error) {
+	return f.listDevices, f.listDevicesErr
 }
 
 func (f *fakeSyncStore) DeleteRetiredTombstones(_ context.Context, _ int64, minSeq int64) error {
@@ -353,6 +360,27 @@ func TestSyncRevokeDevice(t *testing.T) {
 	st.revokeErr = errBoom
 	err = sync.RevokeDevice(ctx, 7, "device-1")
 	requireAppError(t, err, CodeInternal, "failed to revoke device")
+}
+
+func TestSyncListDevices(t *testing.T) {
+	ctx := context.Background()
+	seen := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	st := &fakeSyncStore{listDevices: []domain.Device{
+		{DeviceID: "device-1", LastAppliedSeq: 7, LastSeenAt: seen},
+	}}
+	sync := NewSync(st, st, st)
+
+	devices, err := sync.ListDevices(ctx, 7)
+	if err != nil {
+		t.Fatalf("ListDevices: %v", err)
+	}
+	if len(devices) != 1 || devices[0].DeviceID != "device-1" || devices[0].LastAppliedSeq != 7 || !devices[0].LastSeenAt.Equal(seen) {
+		t.Fatalf("devices = %+v", devices)
+	}
+
+	st.listDevicesErr = errBoom
+	_, err = sync.ListDevices(ctx, 7)
+	requireAppError(t, err, CodeInternal, "failed to list devices")
 }
 
 func TestSyncState(t *testing.T) {

@@ -18,6 +18,7 @@ type Store interface {
 type Remote interface {
 	app.ServerAuth
 	app.RemoteSync
+	app.RemoteDevices
 	Ping(ctx context.Context) error
 }
 

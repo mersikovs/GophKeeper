@@ -169,6 +169,21 @@ func TestStoreDevices(t *testing.T) {
 		t.Fatalf("MinActiveDeviceSeq() = (%d, %t, %v), want (5, true, nil)", minSeq, ok, err)
 	}
 
+	devices, err := store.ListDevices(ctx, userID)
+	if err != nil {
+		t.Fatalf("ListDevices() error = %v", err)
+	}
+	if len(devices) != 2 {
+		t.Fatalf("ListDevices() len = %d, want 2", len(devices))
+	}
+	gotSeq := map[string]int64{}
+	for _, d := range devices {
+		gotSeq[d.DeviceID] = d.LastAppliedSeq
+	}
+	if gotSeq["dev-a"] != 5 || gotSeq["dev-b"] != 7 {
+		t.Fatalf("ListDevices() seq = %v, want dev-a=5 dev-b=7", gotSeq)
+	}
+
 	if err := store.RevokeDevice(ctx, userID, "dev-a", now); err != nil {
 		t.Fatalf("RevokeDevice(dev-a) error = %v", err)
 	}
@@ -178,6 +193,13 @@ func TestStoreDevices(t *testing.T) {
 	minSeq, ok, err = store.MinActiveDeviceSeq(ctx, userID)
 	if err != nil || !ok || minSeq != 7 {
 		t.Fatalf("MinActiveDeviceSeq(after revoke) = (%d, %t, %v), want (7, true, nil)", minSeq, ok, err)
+	}
+	devices, err = store.ListDevices(ctx, userID)
+	if err != nil {
+		t.Fatalf("ListDevices(after revoke) error = %v", err)
+	}
+	if len(devices) != 1 || devices[0].DeviceID != "dev-b" {
+		t.Fatalf("ListDevices(after revoke) = %+v, want only dev-b", devices)
 	}
 
 	errorTests := []struct {

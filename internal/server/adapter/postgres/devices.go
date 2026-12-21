@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"time"
+
+	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
 // EnsureDevice регистрирует устройство пользователя или обновляет его last_seen_at
@@ -67,6 +69,35 @@ func (s *Store) RevokeDevice(ctx context.Context, userID int64, deviceID string,
 		return ErrDeviceNotFound
 	}
 	return nil
+}
+
+// ListDevices возвращает активные устройства пользователя, отсортированные
+// по времени последней активности (сначала недавние).
+func (s *Store) ListDevices(ctx context.Context, userID int64) ([]domain.Device, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT device_id, last_applied_seq, last_seen_at
+		 FROM devices
+		 WHERE user_id = $1 AND revoked_at IS NULL
+		 ORDER BY last_seen_at DESC, device_id`,
+		userID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var devices []domain.Device
+	for rows.Next() {
+		var d domain.Device
+		if err := rows.Scan(&d.DeviceID, &d.LastAppliedSeq, &d.LastSeenAt); err != nil {
+			return nil, err
+		}
+		devices = append(devices, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return devices, nil
 }
 
 // MinActiveDeviceSeq возвращает минимальный last_applied_seq среди активных

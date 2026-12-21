@@ -42,6 +42,13 @@ type PushResult struct {
 	BlobID     string
 }
 
+// Device — активное устройство пользователя для синхронизации.
+type Device struct {
+	DeviceID       string
+	LastAppliedSeq int64
+	LastSeenAt     time.Time
+}
+
 // Record — запись синхронизации, которую сервер отдаёт в Pull.
 type Record struct {
 	RecordID   string

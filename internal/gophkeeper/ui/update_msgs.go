@@ -91,7 +91,23 @@ func (m model) handleMsg(msg tea.Msg) (model, tea.Cmd, bool) {
 		m.pendingPayload = msg.payload
 		// если нужны метаданные — открываем форму, иначе сохраняем
 		if m.pendingMetaCount == 0 {
+			if m.editingEntryID != 0 {
+				id := m.editingEntryID
+				m.editingEntryID = 0
+				return m, m.track(updateEntryCmd(m.cmdCtx(), m.store, m.codec, m.session.User.ID, id, m.pendingKind, m.pendingTitle, m.pendingPayload, map[string]string{}, m.session.SymKey)), true
+			}
 			return m, m.track(createEntryCmd(m.cmdCtx(), m.store, m.codec, m.session.User.ID, m.pendingKind, m.pendingTitle, m.pendingPayload, nil, m.session.SymKey)), true
+		}
+		if m.editingEntryID != 0 {
+			existing := m.findEntryMeta(m.editingEntryID)
+			count := m.pendingMetaCount
+			if count < len(existing) {
+				count = len(existing)
+			}
+			m.pendingMetaCount = count
+			m.screen = screenEntryMeta
+			m.form = newMetaFormEdit(existing, count)
+			return m, m.form.Init(), true
 		}
 		m.screen = screenEntryMeta
 		m.form = newMetaFormCreate(m.pendingMetaCount)
@@ -172,6 +188,29 @@ func (m model) handleMsg(msg tea.Msg) (model, tea.Cmd, bool) {
 		m.activitiesErr = msg.err
 		m.activitiesOffset = max(len(m.activities)-m.activityPageSize(), 0)
 		m.clampActivityOffset()
+		return m, nil, true
+
+	case devicesLoadedMsg:
+		m.devicesLoaded = true
+		m.deviceCurrentID = msg.currentID
+		m.deviceErr = msg.err
+		if msg.err != nil {
+			m.deviceList = nil
+		} else {
+			m.deviceList = msg.devices
+		}
+		m.clampDeviceCursor()
+		return m, nil, true
+
+	case deviceRevokedMsg:
+		if msg.err != nil {
+			m.noticeText = "Ошибка отзыва устройства: " + msg.err.Error()
+			return m, nil, true
+		}
+		m.noticeText = "Устройство отозвано."
+		if m.session.User != nil && m.session.ServerToken != "" {
+			return m, m.track(loadDevicesCmd(m.cmdCtx(), m.client, m.devices, m.session.ServerToken, m.session.User.ID)), true
+		}
 		return m, nil, true
 
 	case entryCreatedMsg:

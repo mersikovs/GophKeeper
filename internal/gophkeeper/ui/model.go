@@ -19,6 +19,7 @@ const (
 	screenWelcome
 	screenEntries
 	screenActivity
+	screenDevices
 	screenEntryNew
 	screenEntryMeta
 	screenTransferRequest
@@ -60,6 +61,14 @@ type model struct {
 	activities       []domain.Activity
 	activitiesErr    error
 	activitiesOffset int
+
+	deviceList       []domain.Device
+	deviceCurrentID  string
+	deviceErr        error
+	deviceCursor     int
+	devicesLoaded    bool
+	deviceConfirming bool
+	revokeDeviceID   string
 
 	revealedValue string
 	revealedID    int64

@@ -23,6 +23,8 @@ func (m model) View() tea.View {
 			m.viewEntries(&b)
 		case screenActivity:
 			m.viewActivity(&b)
+		case screenDevices:
+			m.viewDevices(&b)
 		case screenConflict:
 			m.viewConflict(&b)
 		case screenWelcome:
@@ -92,7 +94,12 @@ func (m model) screenHints() string {
 	}
 	switch m.screen {
 	case screenWelcome:
-		return "e — записи · l — журнал · p — перенос · s — синхронизация · ctrl+q — выход"
+		return "e — записи · l — журнал · p — перенос · s — синхронизация · d — устройства · ctrl+q — выход"
+	case screenDevices:
+		if m.deviceConfirming {
+			return "y/enter — отозвать · n/esc — отмена · ctrl+q — выход"
+		}
+		return "↑/↓ — выбор · r — отозвать · esc — назад · ctrl+q — выход"
 	case screenMenu:
 		return "↑/↓ — выбор · enter — выбрать · ctrl+q — выход"
 	case screenEntries, screenActivity:

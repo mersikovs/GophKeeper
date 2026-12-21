@@ -34,7 +34,7 @@ type Config struct {
 // OPAQUE, лимитов подключений к БД и SessionTTL. Обязательны GK_DATABASE_URL,
 // GK_MINIO_ACCESS_KEY и GK_MINIO_SECRET_KEY. Числа и длительности разбираются с
 // ошибкой при неверном формате; проверяются положительность лимитов БД и
-// DBMinConns <= DBMaxConns.
+// SessionTTL, а также DBMinConns <= DBMaxConns.
 func Load() (Config, error) {
 	cfg := Config{
 		GRPCAddr:       getEnv("GK_GRPC_ADDR", ":50051"),
@@ -85,6 +85,9 @@ func Load() (Config, error) {
 	}
 	if cfg.DBMaxConnIdleTime <= 0 {
 		return Config{}, fmt.Errorf("GK_DB_MAX_CONN_IDLE_TIME must be positive")
+	}
+	if cfg.SessionTTL <= 0 {
+		return Config{}, fmt.Errorf("GK_SESSION_TTL must be positive")
 	}
 	if (cfg.TLSCert == "") != (cfg.TLSKey == "") {
 		return Config{}, fmt.Errorf("GK_TLS_CERT and GK_TLS_KEY must be set together")

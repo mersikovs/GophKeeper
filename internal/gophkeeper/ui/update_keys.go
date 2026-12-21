@@ -89,6 +89,12 @@ func (m model) handleKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
 		}
 	}
 
+	if m.screen == screenDevices {
+		if next, cmd, handled := m.handleDevicesKey(msg); handled {
+			return next, cmd, true
+		}
+	}
+
 	if m.screen == screenConflict {
 		if next, cmd, handled := m.handleConflictKey(msg); handled {
 			return next, cmd, true
@@ -135,6 +141,22 @@ func (m model) handleWelcomeKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
 		m.fileDriveIdx = homeDriveIndex()
 		m.form = newTransferExportForm(paths.DefaultDeviceRequestPath(), paths.DefaultTransferPath())
 		return m, m.form.Init(), true
+	}
+
+	if msg.String() == "d" {
+		if m.session.User == nil || m.session.ServerToken == "" {
+			m.noticeText = "Список устройств недоступен: нет серверного токена."
+			return m, nil, true
+		}
+		m.screen = screenDevices
+		m.deviceList = nil
+		m.deviceCurrentID = ""
+		m.deviceErr = nil
+		m.deviceCursor = 0
+		m.devicesLoaded = false
+		m.deviceConfirming = false
+		m.revokeDeviceID = ""
+		return m, m.track(loadDevicesCmd(m.cmdCtx(), m.client, m.devices, m.session.ServerToken, m.session.User.ID)), true
 	}
 
 	if msg.String() == "s" {
@@ -184,6 +206,7 @@ func (m model) handleEntriesKey(msg tea.KeyPressMsg) (model, tea.Cmd) {
 		case payload.Text != nil:
 			value = payload.Text.Value
 		}
+		m.screen = screenEntryNew
 		m.fileDriveIdx = homeDriveIndex()
 		m.form = newEntryForm(e.Kind, e.Title, value, login, password, cardNumber, cardExpiry, cardCVV, cardHolder, filePath, len(e.Metadata))
 		return m, m.form.Init()
@@ -275,6 +298,7 @@ func (m model) handleEntriesKey(msg tea.KeyPressMsg) (model, tea.Cmd) {
 		return m, nil
 
 	case "n":
+		m.editingEntryID = 0
 		m.screen = screenEntryNew
 		m.fileDriveIdx = homeDriveIndex()
 		m.form = newEntryForm(domain.KindText, "", "", "", "", "", "", "", "", "", 0)
@@ -336,6 +360,56 @@ func (m model) handleActivityKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
 	case "pgdown", "pagedown":
 		m.activitiesOffset += m.activityPageSize()
 		m.clampActivityOffset()
+		return m, nil, true
+	}
+	return m, nil, false
+}
+
+func (m model) handleDevicesKey(msg tea.KeyPressMsg) (model, tea.Cmd, bool) {
+	if m.deviceConfirming {
+		switch msg.String() {
+		case "y", "enter":
+			id := m.revokeDeviceID
+			m.deviceConfirming = false
+			m.revokeDeviceID = ""
+			if id == "" || m.session.User == nil || m.session.ServerToken == "" {
+				return m, nil, true
+			}
+			return m, m.track(revokeDeviceCmd(m.cmdCtx(), m.client, m.devices, m.session.ServerToken, m.session.User.ID, id)), true
+		case "n", "esc":
+			m.deviceConfirming = false
+			m.revokeDeviceID = ""
+		}
+		return m, nil, true
+	}
+
+	switch msg.String() {
+	case "esc":
+		m.screen = screenWelcome
+		m.deviceConfirming = false
+		m.revokeDeviceID = ""
+		return m, nil, true
+	case "up", "k":
+		if m.deviceCursor > 0 {
+			m.deviceCursor--
+		}
+		return m, nil, true
+	case "down", "j":
+		if m.deviceCursor < len(m.deviceList)-1 {
+			m.deviceCursor++
+		}
+		return m, nil, true
+	case "r":
+		if m.deviceCursor < 0 || m.deviceCursor >= len(m.deviceList) {
+			return m, nil, true
+		}
+		d := m.deviceList[m.deviceCursor]
+		if d.DeviceID == m.deviceCurrentID {
+			m.noticeText = "Нельзя отозвать текущее устройство."
+			return m, nil, true
+		}
+		m.deviceConfirming = true
+		m.revokeDeviceID = d.DeviceID
 		return m, nil, true
 	}
 	return m, nil, false

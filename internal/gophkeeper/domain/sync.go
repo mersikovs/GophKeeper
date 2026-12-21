@@ -84,3 +84,10 @@ type SyncStateResponse struct {
 	LatestChangeSeq     int64
 	ChangesSince        int64
 }
+
+// Device — активное устройство пользователя на сервере.
+type Device struct {
+	DeviceID       string
+	LastAppliedSeq int64
+	LastSeenAtUnix int64
+}

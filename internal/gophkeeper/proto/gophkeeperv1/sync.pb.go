@@ -333,6 +333,146 @@ func (*RevokeDeviceResponse) Descriptor() ([]byte, []int) {
 	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{7}
 }
 
+type ListDevicesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDevicesRequest) Reset() {
+	*x = ListDevicesRequest{}
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDevicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDevicesRequest) ProtoMessage() {}
+
+func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDevicesRequest.ProtoReflect.Descriptor instead.
+func (*ListDevicesRequest) Descriptor() ([]byte, []int) {
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{8}
+}
+
+type Device struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	DeviceId       string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	LastAppliedSeq int64                  `protobuf:"varint,2,opt,name=last_applied_seq,json=lastAppliedSeq,proto3" json:"last_applied_seq,omitempty"`
+	LastSeenAtUnix int64                  `protobuf:"varint,3,opt,name=last_seen_at_unix,json=lastSeenAtUnix,proto3" json:"last_seen_at_unix,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Device) Reset() {
+	*x = Device{}
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Device) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Device) ProtoMessage() {}
+
+func (x *Device) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Device.ProtoReflect.Descriptor instead.
+func (*Device) Descriptor() ([]byte, []int) {
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Device) GetDeviceId() string {
+	if x != nil {
+		return x.DeviceId
+	}
+	return ""
+}
+
+func (x *Device) GetLastAppliedSeq() int64 {
+	if x != nil {
+		return x.LastAppliedSeq
+	}
+	return 0
+}
+
+func (x *Device) GetLastSeenAtUnix() int64 {
+	if x != nil {
+		return x.LastSeenAtUnix
+	}
+	return 0
+}
+
+type ListDevicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Devices       []*Device              `protobuf:"bytes,1,rep,name=devices,proto3" json:"devices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDevicesResponse) Reset() {
+	*x = ListDevicesResponse{}
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDevicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDevicesResponse) ProtoMessage() {}
+
+func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDevicesResponse.ProtoReflect.Descriptor instead.
+func (*ListDevicesResponse) Descriptor() ([]byte, []int) {
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListDevicesResponse) GetDevices() []*Device {
+	if x != nil {
+		return x.Devices
+	}
+	return nil
+}
+
 type SyncStateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SinceSeq      int64                  `protobuf:"varint,1,opt,name=since_seq,json=sinceSeq,proto3" json:"since_seq,omitempty"`
@@ -343,7 +483,7 @@ type SyncStateRequest struct {
 
 func (x *SyncStateRequest) Reset() {
 	*x = SyncStateRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[8]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -355,7 +495,7 @@ func (x *SyncStateRequest) String() string {
 func (*SyncStateRequest) ProtoMessage() {}
 
 func (x *SyncStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[8]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -368,7 +508,7 @@ func (x *SyncStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncStateRequest.ProtoReflect.Descriptor instead.
 func (*SyncStateRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{8}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SyncStateRequest) GetSinceSeq() int64 {
@@ -397,7 +537,7 @@ type SyncStateResponse struct {
 
 func (x *SyncStateResponse) Reset() {
 	*x = SyncStateResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[9]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -409,7 +549,7 @@ func (x *SyncStateResponse) String() string {
 func (*SyncStateResponse) ProtoMessage() {}
 
 func (x *SyncStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[9]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -422,7 +562,7 @@ func (x *SyncStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncStateResponse.ProtoReflect.Descriptor instead.
 func (*SyncStateResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{9}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SyncStateResponse) GetServerActiveRecords() int64 {
@@ -463,7 +603,7 @@ type AckRequest struct {
 
 func (x *AckRequest) Reset() {
 	*x = AckRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[10]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -475,7 +615,7 @@ func (x *AckRequest) String() string {
 func (*AckRequest) ProtoMessage() {}
 
 func (x *AckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[10]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -488,7 +628,7 @@ func (x *AckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AckRequest.ProtoReflect.Descriptor instead.
 func (*AckRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{10}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AckRequest) GetDeviceId() string {
@@ -513,7 +653,7 @@ type AckResponse struct {
 
 func (x *AckResponse) Reset() {
 	*x = AckResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[11]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -525,7 +665,7 @@ func (x *AckResponse) String() string {
 func (*AckResponse) ProtoMessage() {}
 
 func (x *AckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[11]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -538,7 +678,7 @@ func (x *AckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AckResponse.ProtoReflect.Descriptor instead.
 func (*AckResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{11}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{14}
 }
 
 type RegisterStartRequest struct {
@@ -551,7 +691,7 @@ type RegisterStartRequest struct {
 
 func (x *RegisterStartRequest) Reset() {
 	*x = RegisterStartRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[12]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -563,7 +703,7 @@ func (x *RegisterStartRequest) String() string {
 func (*RegisterStartRequest) ProtoMessage() {}
 
 func (x *RegisterStartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[12]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -576,7 +716,7 @@ func (x *RegisterStartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterStartRequest.ProtoReflect.Descriptor instead.
 func (*RegisterStartRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{12}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RegisterStartRequest) GetLogin() string {
@@ -602,7 +742,7 @@ type RegisterStartResponse struct {
 
 func (x *RegisterStartResponse) Reset() {
 	*x = RegisterStartResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[13]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +754,7 @@ func (x *RegisterStartResponse) String() string {
 func (*RegisterStartResponse) ProtoMessage() {}
 
 func (x *RegisterStartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[13]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +767,7 @@ func (x *RegisterStartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterStartResponse.ProtoReflect.Descriptor instead.
 func (*RegisterStartResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{13}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RegisterStartResponse) GetRegistrationResponse() []byte {
@@ -647,7 +787,7 @@ type RegisterFinishRequest struct {
 
 func (x *RegisterFinishRequest) Reset() {
 	*x = RegisterFinishRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[14]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -659,7 +799,7 @@ func (x *RegisterFinishRequest) String() string {
 func (*RegisterFinishRequest) ProtoMessage() {}
 
 func (x *RegisterFinishRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[14]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -672,7 +812,7 @@ func (x *RegisterFinishRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterFinishRequest.ProtoReflect.Descriptor instead.
 func (*RegisterFinishRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{14}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RegisterFinishRequest) GetLogin() string {
@@ -699,7 +839,7 @@ type LoginStartRequest struct {
 
 func (x *LoginStartRequest) Reset() {
 	*x = LoginStartRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[15]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -711,7 +851,7 @@ func (x *LoginStartRequest) String() string {
 func (*LoginStartRequest) ProtoMessage() {}
 
 func (x *LoginStartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[15]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -724,7 +864,7 @@ func (x *LoginStartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginStartRequest.ProtoReflect.Descriptor instead.
 func (*LoginStartRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{15}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *LoginStartRequest) GetLogin() string {
@@ -751,7 +891,7 @@ type LoginStartResponse struct {
 
 func (x *LoginStartResponse) Reset() {
 	*x = LoginStartResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[16]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -763,7 +903,7 @@ func (x *LoginStartResponse) String() string {
 func (*LoginStartResponse) ProtoMessage() {}
 
 func (x *LoginStartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[16]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -776,7 +916,7 @@ func (x *LoginStartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginStartResponse.ProtoReflect.Descriptor instead.
 func (*LoginStartResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{16}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LoginStartResponse) GetExchangeId() string {
@@ -803,7 +943,7 @@ type LoginFinishRequest struct {
 
 func (x *LoginFinishRequest) Reset() {
 	*x = LoginFinishRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[17]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -815,7 +955,7 @@ func (x *LoginFinishRequest) String() string {
 func (*LoginFinishRequest) ProtoMessage() {}
 
 func (x *LoginFinishRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[17]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -828,7 +968,7 @@ func (x *LoginFinishRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginFinishRequest.ProtoReflect.Descriptor instead.
 func (*LoginFinishRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{17}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LoginFinishRequest) GetExchangeId() string {
@@ -855,7 +995,7 @@ type AuthResponse struct {
 
 func (x *AuthResponse) Reset() {
 	*x = AuthResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[18]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -867,7 +1007,7 @@ func (x *AuthResponse) String() string {
 func (*AuthResponse) ProtoMessage() {}
 
 func (x *AuthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[18]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -880,7 +1020,7 @@ func (x *AuthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthResponse.ProtoReflect.Descriptor instead.
 func (*AuthResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{18}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AuthResponse) GetToken() string {
@@ -910,7 +1050,7 @@ type RecordChange struct {
 
 func (x *RecordChange) Reset() {
 	*x = RecordChange{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[19]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -922,7 +1062,7 @@ func (x *RecordChange) String() string {
 func (*RecordChange) ProtoMessage() {}
 
 func (x *RecordChange) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[19]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -935,7 +1075,7 @@ func (x *RecordChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordChange.ProtoReflect.Descriptor instead.
 func (*RecordChange) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{19}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RecordChange) GetRecordId() string {
@@ -983,7 +1123,7 @@ type PushRequest struct {
 
 func (x *PushRequest) Reset() {
 	*x = PushRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[20]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1135,7 @@ func (x *PushRequest) String() string {
 func (*PushRequest) ProtoMessage() {}
 
 func (x *PushRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[20]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,7 +1148,7 @@ func (x *PushRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushRequest.ProtoReflect.Descriptor instead.
 func (*PushRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{20}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PushRequest) GetChanges() []*RecordChange {
@@ -1040,7 +1180,7 @@ type RecordResult struct {
 
 func (x *RecordResult) Reset() {
 	*x = RecordResult{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[21]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1052,7 +1192,7 @@ func (x *RecordResult) String() string {
 func (*RecordResult) ProtoMessage() {}
 
 func (x *RecordResult) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[21]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1065,7 +1205,7 @@ func (x *RecordResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordResult.ProtoReflect.Descriptor instead.
 func (*RecordResult) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{21}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RecordResult) GetRecordId() string {
@@ -1126,7 +1266,7 @@ type PushResponse struct {
 
 func (x *PushResponse) Reset() {
 	*x = PushResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[22]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1138,7 +1278,7 @@ func (x *PushResponse) String() string {
 func (*PushResponse) ProtoMessage() {}
 
 func (x *PushResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[22]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,7 +1291,7 @@ func (x *PushResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushResponse.ProtoReflect.Descriptor instead.
 func (*PushResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{22}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PushResponse) GetResults() []*RecordResult {
@@ -1175,7 +1315,7 @@ type SyncRecord struct {
 
 func (x *SyncRecord) Reset() {
 	*x = SyncRecord{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[23]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1187,7 +1327,7 @@ func (x *SyncRecord) String() string {
 func (*SyncRecord) ProtoMessage() {}
 
 func (x *SyncRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[23]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1200,7 +1340,7 @@ func (x *SyncRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncRecord.ProtoReflect.Descriptor instead.
 func (*SyncRecord) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{23}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SyncRecord) GetRecordId() string {
@@ -1256,7 +1396,7 @@ type PullRequest struct {
 
 func (x *PullRequest) Reset() {
 	*x = PullRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[24]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1268,7 +1408,7 @@ func (x *PullRequest) String() string {
 func (*PullRequest) ProtoMessage() {}
 
 func (x *PullRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[24]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1281,7 +1421,7 @@ func (x *PullRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullRequest.ProtoReflect.Descriptor instead.
 func (*PullRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{24}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PullRequest) GetSinceSeq() int64 {
@@ -1315,7 +1455,7 @@ type PullResponse struct {
 
 func (x *PullResponse) Reset() {
 	*x = PullResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[25]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1327,7 +1467,7 @@ func (x *PullResponse) String() string {
 func (*PullResponse) ProtoMessage() {}
 
 func (x *PullResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[25]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1340,7 +1480,7 @@ func (x *PullResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullResponse.ProtoReflect.Descriptor instead.
 func (*PullResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{25}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PullResponse) GetRecords() []*SyncRecord {
@@ -1367,7 +1507,7 @@ type UploadBlobRequest struct {
 
 func (x *UploadBlobRequest) Reset() {
 	*x = UploadBlobRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[26]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1379,7 +1519,7 @@ func (x *UploadBlobRequest) String() string {
 func (*UploadBlobRequest) ProtoMessage() {}
 
 func (x *UploadBlobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[26]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1392,7 +1532,7 @@ func (x *UploadBlobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadBlobRequest.ProtoReflect.Descriptor instead.
 func (*UploadBlobRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{26}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *UploadBlobRequest) GetBlobId() string {
@@ -1419,7 +1559,7 @@ type UploadBlobResponse struct {
 
 func (x *UploadBlobResponse) Reset() {
 	*x = UploadBlobResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[27]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1431,7 +1571,7 @@ func (x *UploadBlobResponse) String() string {
 func (*UploadBlobResponse) ProtoMessage() {}
 
 func (x *UploadBlobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[27]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1444,7 +1584,7 @@ func (x *UploadBlobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadBlobResponse.ProtoReflect.Descriptor instead.
 func (*UploadBlobResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{27}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *UploadBlobResponse) GetBlobId() string {
@@ -1471,7 +1611,7 @@ type DownloadBlobRequest struct {
 
 func (x *DownloadBlobRequest) Reset() {
 	*x = DownloadBlobRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[28]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1483,7 +1623,7 @@ func (x *DownloadBlobRequest) String() string {
 func (*DownloadBlobRequest) ProtoMessage() {}
 
 func (x *DownloadBlobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[28]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1496,7 +1636,7 @@ func (x *DownloadBlobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadBlobRequest.ProtoReflect.Descriptor instead.
 func (*DownloadBlobRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{28}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DownloadBlobRequest) GetBlobId() string {
@@ -1522,7 +1662,7 @@ type DownloadBlobResponse struct {
 
 func (x *DownloadBlobResponse) Reset() {
 	*x = DownloadBlobResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[29]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1534,7 +1674,7 @@ func (x *DownloadBlobResponse) String() string {
 func (*DownloadBlobResponse) ProtoMessage() {}
 
 func (x *DownloadBlobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[29]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1547,7 +1687,7 @@ func (x *DownloadBlobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadBlobResponse.ProtoReflect.Descriptor instead.
 func (*DownloadBlobResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{29}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *DownloadBlobResponse) GetChunk() []byte {
@@ -1566,7 +1706,7 @@ type DeleteBlobRequest struct {
 
 func (x *DeleteBlobRequest) Reset() {
 	*x = DeleteBlobRequest{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[30]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1578,7 +1718,7 @@ func (x *DeleteBlobRequest) String() string {
 func (*DeleteBlobRequest) ProtoMessage() {}
 
 func (x *DeleteBlobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[30]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1591,7 +1731,7 @@ func (x *DeleteBlobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBlobRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBlobRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{30}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *DeleteBlobRequest) GetBlobId() string {
@@ -1609,7 +1749,7 @@ type DeleteBlobResponse struct {
 
 func (x *DeleteBlobResponse) Reset() {
 	*x = DeleteBlobResponse{}
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[31]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1621,7 +1761,7 @@ func (x *DeleteBlobResponse) String() string {
 func (*DeleteBlobResponse) ProtoMessage() {}
 
 func (x *DeleteBlobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[31]
+	mi := &file_proto_gophkeeper_v1_sync_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1634,7 +1774,7 @@ func (x *DeleteBlobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBlobResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBlobResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{31}
+	return file_proto_gophkeeper_v1_sync_proto_rawDescGZIP(), []int{34}
 }
 
 var File_proto_gophkeeper_v1_sync_proto protoreflect.FileDescriptor
@@ -1652,7 +1792,14 @@ const file_proto_gophkeeper_v1_sync_proto_rawDesc = "" +
 	"\x10server_time_unix\x18\x02 \x01(\x03R\x0eserverTimeUnix\"2\n" +
 	"\x13RevokeDeviceRequest\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\x16\n" +
-	"\x14RevokeDeviceResponse\"L\n" +
+	"\x14RevokeDeviceResponse\"\x14\n" +
+	"\x12ListDevicesRequest\"z\n" +
+	"\x06Device\x12\x1b\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12(\n" +
+	"\x10last_applied_seq\x18\x02 \x01(\x03R\x0elastAppliedSeq\x12)\n" +
+	"\x11last_seen_at_unix\x18\x03 \x01(\x03R\x0elastSeenAtUnix\"F\n" +
+	"\x13ListDevicesResponse\x12/\n" +
+	"\adevices\x18\x01 \x03(\v2\x15.gophkeeper.v1.DeviceR\adevices\"L\n" +
 	"\x10SyncStateRequest\x12\x1b\n" +
 	"\tsince_seq\x18\x01 \x01(\x03R\bsinceSeq\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\"\xca\x01\n" +
@@ -1754,13 +1901,14 @@ const file_proto_gophkeeper_v1_sync_proto_rawDesc = "" +
 	"\x06Logout\x12\x1c.gophkeeper.v1.LogoutRequest\x1a\x1d.gophkeeper.v1.LogoutResponse\x12N\n" +
 	"\tLogoutAll\x12\x1f.gophkeeper.v1.LogoutAllRequest\x1a .gophkeeper.v1.LogoutAllResponse2N\n" +
 	"\vPingService\x12?\n" +
-	"\x04Ping\x12\x1a.gophkeeper.v1.PingRequest\x1a\x1b.gophkeeper.v1.PingResponse2\xf2\x02\n" +
+	"\x04Ping\x12\x1a.gophkeeper.v1.PingRequest\x1a\x1b.gophkeeper.v1.PingResponse2\xc8\x03\n" +
 	"\vSyncService\x12?\n" +
 	"\x04Push\x12\x1a.gophkeeper.v1.PushRequest\x1a\x1b.gophkeeper.v1.PushResponse\x12?\n" +
 	"\x04Pull\x12\x1a.gophkeeper.v1.PullRequest\x1a\x1b.gophkeeper.v1.PullResponse\x12<\n" +
 	"\x03Ack\x12\x19.gophkeeper.v1.AckRequest\x1a\x1a.gophkeeper.v1.AckResponse\x12J\n" +
 	"\x05State\x12\x1f.gophkeeper.v1.SyncStateRequest\x1a .gophkeeper.v1.SyncStateResponse\x12W\n" +
-	"\fRevokeDevice\x12\".gophkeeper.v1.RevokeDeviceRequest\x1a#.gophkeeper.v1.RevokeDeviceResponse2\x84\x02\n" +
+	"\fRevokeDevice\x12\".gophkeeper.v1.RevokeDeviceRequest\x1a#.gophkeeper.v1.RevokeDeviceResponse\x12T\n" +
+	"\vListDevices\x12!.gophkeeper.v1.ListDevicesRequest\x1a\".gophkeeper.v1.ListDevicesResponse2\x84\x02\n" +
 	"\vBlobService\x12O\n" +
 	"\x06Upload\x12 .gophkeeper.v1.UploadBlobRequest\x1a!.gophkeeper.v1.UploadBlobResponse(\x01\x12U\n" +
 	"\bDownload\x12\".gophkeeper.v1.DownloadBlobRequest\x1a#.gophkeeper.v1.DownloadBlobResponse0\x01\x12M\n" +
@@ -1778,7 +1926,7 @@ func file_proto_gophkeeper_v1_sync_proto_rawDescGZIP() []byte {
 	return file_proto_gophkeeper_v1_sync_proto_rawDescData
 }
 
-var file_proto_gophkeeper_v1_sync_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_proto_gophkeeper_v1_sync_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_proto_gophkeeper_v1_sync_proto_goTypes = []any{
 	(*LogoutRequest)(nil),         // 0: gophkeeper.v1.LogoutRequest
 	(*LogoutResponse)(nil),        // 1: gophkeeper.v1.LogoutResponse
@@ -1788,70 +1936,76 @@ var file_proto_gophkeeper_v1_sync_proto_goTypes = []any{
 	(*PingResponse)(nil),          // 5: gophkeeper.v1.PingResponse
 	(*RevokeDeviceRequest)(nil),   // 6: gophkeeper.v1.RevokeDeviceRequest
 	(*RevokeDeviceResponse)(nil),  // 7: gophkeeper.v1.RevokeDeviceResponse
-	(*SyncStateRequest)(nil),      // 8: gophkeeper.v1.SyncStateRequest
-	(*SyncStateResponse)(nil),     // 9: gophkeeper.v1.SyncStateResponse
-	(*AckRequest)(nil),            // 10: gophkeeper.v1.AckRequest
-	(*AckResponse)(nil),           // 11: gophkeeper.v1.AckResponse
-	(*RegisterStartRequest)(nil),  // 12: gophkeeper.v1.RegisterStartRequest
-	(*RegisterStartResponse)(nil), // 13: gophkeeper.v1.RegisterStartResponse
-	(*RegisterFinishRequest)(nil), // 14: gophkeeper.v1.RegisterFinishRequest
-	(*LoginStartRequest)(nil),     // 15: gophkeeper.v1.LoginStartRequest
-	(*LoginStartResponse)(nil),    // 16: gophkeeper.v1.LoginStartResponse
-	(*LoginFinishRequest)(nil),    // 17: gophkeeper.v1.LoginFinishRequest
-	(*AuthResponse)(nil),          // 18: gophkeeper.v1.AuthResponse
-	(*RecordChange)(nil),          // 19: gophkeeper.v1.RecordChange
-	(*PushRequest)(nil),           // 20: gophkeeper.v1.PushRequest
-	(*RecordResult)(nil),          // 21: gophkeeper.v1.RecordResult
-	(*PushResponse)(nil),          // 22: gophkeeper.v1.PushResponse
-	(*SyncRecord)(nil),            // 23: gophkeeper.v1.SyncRecord
-	(*PullRequest)(nil),           // 24: gophkeeper.v1.PullRequest
-	(*PullResponse)(nil),          // 25: gophkeeper.v1.PullResponse
-	(*UploadBlobRequest)(nil),     // 26: gophkeeper.v1.UploadBlobRequest
-	(*UploadBlobResponse)(nil),    // 27: gophkeeper.v1.UploadBlobResponse
-	(*DownloadBlobRequest)(nil),   // 28: gophkeeper.v1.DownloadBlobRequest
-	(*DownloadBlobResponse)(nil),  // 29: gophkeeper.v1.DownloadBlobResponse
-	(*DeleteBlobRequest)(nil),     // 30: gophkeeper.v1.DeleteBlobRequest
-	(*DeleteBlobResponse)(nil),    // 31: gophkeeper.v1.DeleteBlobResponse
+	(*ListDevicesRequest)(nil),    // 8: gophkeeper.v1.ListDevicesRequest
+	(*Device)(nil),                // 9: gophkeeper.v1.Device
+	(*ListDevicesResponse)(nil),   // 10: gophkeeper.v1.ListDevicesResponse
+	(*SyncStateRequest)(nil),      // 11: gophkeeper.v1.SyncStateRequest
+	(*SyncStateResponse)(nil),     // 12: gophkeeper.v1.SyncStateResponse
+	(*AckRequest)(nil),            // 13: gophkeeper.v1.AckRequest
+	(*AckResponse)(nil),           // 14: gophkeeper.v1.AckResponse
+	(*RegisterStartRequest)(nil),  // 15: gophkeeper.v1.RegisterStartRequest
+	(*RegisterStartResponse)(nil), // 16: gophkeeper.v1.RegisterStartResponse
+	(*RegisterFinishRequest)(nil), // 17: gophkeeper.v1.RegisterFinishRequest
+	(*LoginStartRequest)(nil),     // 18: gophkeeper.v1.LoginStartRequest
+	(*LoginStartResponse)(nil),    // 19: gophkeeper.v1.LoginStartResponse
+	(*LoginFinishRequest)(nil),    // 20: gophkeeper.v1.LoginFinishRequest
+	(*AuthResponse)(nil),          // 21: gophkeeper.v1.AuthResponse
+	(*RecordChange)(nil),          // 22: gophkeeper.v1.RecordChange
+	(*PushRequest)(nil),           // 23: gophkeeper.v1.PushRequest
+	(*RecordResult)(nil),          // 24: gophkeeper.v1.RecordResult
+	(*PushResponse)(nil),          // 25: gophkeeper.v1.PushResponse
+	(*SyncRecord)(nil),            // 26: gophkeeper.v1.SyncRecord
+	(*PullRequest)(nil),           // 27: gophkeeper.v1.PullRequest
+	(*PullResponse)(nil),          // 28: gophkeeper.v1.PullResponse
+	(*UploadBlobRequest)(nil),     // 29: gophkeeper.v1.UploadBlobRequest
+	(*UploadBlobResponse)(nil),    // 30: gophkeeper.v1.UploadBlobResponse
+	(*DownloadBlobRequest)(nil),   // 31: gophkeeper.v1.DownloadBlobRequest
+	(*DownloadBlobResponse)(nil),  // 32: gophkeeper.v1.DownloadBlobResponse
+	(*DeleteBlobRequest)(nil),     // 33: gophkeeper.v1.DeleteBlobRequest
+	(*DeleteBlobResponse)(nil),    // 34: gophkeeper.v1.DeleteBlobResponse
 }
 var file_proto_gophkeeper_v1_sync_proto_depIdxs = []int32{
-	19, // 0: gophkeeper.v1.PushRequest.changes:type_name -> gophkeeper.v1.RecordChange
-	21, // 1: gophkeeper.v1.PushResponse.results:type_name -> gophkeeper.v1.RecordResult
-	23, // 2: gophkeeper.v1.PullResponse.records:type_name -> gophkeeper.v1.SyncRecord
-	12, // 3: gophkeeper.v1.AuthService.RegisterStart:input_type -> gophkeeper.v1.RegisterStartRequest
-	14, // 4: gophkeeper.v1.AuthService.RegisterFinish:input_type -> gophkeeper.v1.RegisterFinishRequest
-	15, // 5: gophkeeper.v1.AuthService.LoginStart:input_type -> gophkeeper.v1.LoginStartRequest
-	17, // 6: gophkeeper.v1.AuthService.LoginFinish:input_type -> gophkeeper.v1.LoginFinishRequest
-	0,  // 7: gophkeeper.v1.AuthService.Logout:input_type -> gophkeeper.v1.LogoutRequest
-	2,  // 8: gophkeeper.v1.AuthService.LogoutAll:input_type -> gophkeeper.v1.LogoutAllRequest
-	4,  // 9: gophkeeper.v1.PingService.Ping:input_type -> gophkeeper.v1.PingRequest
-	20, // 10: gophkeeper.v1.SyncService.Push:input_type -> gophkeeper.v1.PushRequest
-	24, // 11: gophkeeper.v1.SyncService.Pull:input_type -> gophkeeper.v1.PullRequest
-	10, // 12: gophkeeper.v1.SyncService.Ack:input_type -> gophkeeper.v1.AckRequest
-	8,  // 13: gophkeeper.v1.SyncService.State:input_type -> gophkeeper.v1.SyncStateRequest
-	6,  // 14: gophkeeper.v1.SyncService.RevokeDevice:input_type -> gophkeeper.v1.RevokeDeviceRequest
-	26, // 15: gophkeeper.v1.BlobService.Upload:input_type -> gophkeeper.v1.UploadBlobRequest
-	28, // 16: gophkeeper.v1.BlobService.Download:input_type -> gophkeeper.v1.DownloadBlobRequest
-	30, // 17: gophkeeper.v1.BlobService.Delete:input_type -> gophkeeper.v1.DeleteBlobRequest
-	13, // 18: gophkeeper.v1.AuthService.RegisterStart:output_type -> gophkeeper.v1.RegisterStartResponse
-	18, // 19: gophkeeper.v1.AuthService.RegisterFinish:output_type -> gophkeeper.v1.AuthResponse
-	16, // 20: gophkeeper.v1.AuthService.LoginStart:output_type -> gophkeeper.v1.LoginStartResponse
-	18, // 21: gophkeeper.v1.AuthService.LoginFinish:output_type -> gophkeeper.v1.AuthResponse
-	1,  // 22: gophkeeper.v1.AuthService.Logout:output_type -> gophkeeper.v1.LogoutResponse
-	3,  // 23: gophkeeper.v1.AuthService.LogoutAll:output_type -> gophkeeper.v1.LogoutAllResponse
-	5,  // 24: gophkeeper.v1.PingService.Ping:output_type -> gophkeeper.v1.PingResponse
-	22, // 25: gophkeeper.v1.SyncService.Push:output_type -> gophkeeper.v1.PushResponse
-	25, // 26: gophkeeper.v1.SyncService.Pull:output_type -> gophkeeper.v1.PullResponse
-	11, // 27: gophkeeper.v1.SyncService.Ack:output_type -> gophkeeper.v1.AckResponse
-	9,  // 28: gophkeeper.v1.SyncService.State:output_type -> gophkeeper.v1.SyncStateResponse
-	7,  // 29: gophkeeper.v1.SyncService.RevokeDevice:output_type -> gophkeeper.v1.RevokeDeviceResponse
-	27, // 30: gophkeeper.v1.BlobService.Upload:output_type -> gophkeeper.v1.UploadBlobResponse
-	29, // 31: gophkeeper.v1.BlobService.Download:output_type -> gophkeeper.v1.DownloadBlobResponse
-	31, // 32: gophkeeper.v1.BlobService.Delete:output_type -> gophkeeper.v1.DeleteBlobResponse
-	18, // [18:33] is the sub-list for method output_type
-	3,  // [3:18] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	9,  // 0: gophkeeper.v1.ListDevicesResponse.devices:type_name -> gophkeeper.v1.Device
+	22, // 1: gophkeeper.v1.PushRequest.changes:type_name -> gophkeeper.v1.RecordChange
+	24, // 2: gophkeeper.v1.PushResponse.results:type_name -> gophkeeper.v1.RecordResult
+	26, // 3: gophkeeper.v1.PullResponse.records:type_name -> gophkeeper.v1.SyncRecord
+	15, // 4: gophkeeper.v1.AuthService.RegisterStart:input_type -> gophkeeper.v1.RegisterStartRequest
+	17, // 5: gophkeeper.v1.AuthService.RegisterFinish:input_type -> gophkeeper.v1.RegisterFinishRequest
+	18, // 6: gophkeeper.v1.AuthService.LoginStart:input_type -> gophkeeper.v1.LoginStartRequest
+	20, // 7: gophkeeper.v1.AuthService.LoginFinish:input_type -> gophkeeper.v1.LoginFinishRequest
+	0,  // 8: gophkeeper.v1.AuthService.Logout:input_type -> gophkeeper.v1.LogoutRequest
+	2,  // 9: gophkeeper.v1.AuthService.LogoutAll:input_type -> gophkeeper.v1.LogoutAllRequest
+	4,  // 10: gophkeeper.v1.PingService.Ping:input_type -> gophkeeper.v1.PingRequest
+	23, // 11: gophkeeper.v1.SyncService.Push:input_type -> gophkeeper.v1.PushRequest
+	27, // 12: gophkeeper.v1.SyncService.Pull:input_type -> gophkeeper.v1.PullRequest
+	13, // 13: gophkeeper.v1.SyncService.Ack:input_type -> gophkeeper.v1.AckRequest
+	11, // 14: gophkeeper.v1.SyncService.State:input_type -> gophkeeper.v1.SyncStateRequest
+	6,  // 15: gophkeeper.v1.SyncService.RevokeDevice:input_type -> gophkeeper.v1.RevokeDeviceRequest
+	8,  // 16: gophkeeper.v1.SyncService.ListDevices:input_type -> gophkeeper.v1.ListDevicesRequest
+	29, // 17: gophkeeper.v1.BlobService.Upload:input_type -> gophkeeper.v1.UploadBlobRequest
+	31, // 18: gophkeeper.v1.BlobService.Download:input_type -> gophkeeper.v1.DownloadBlobRequest
+	33, // 19: gophkeeper.v1.BlobService.Delete:input_type -> gophkeeper.v1.DeleteBlobRequest
+	16, // 20: gophkeeper.v1.AuthService.RegisterStart:output_type -> gophkeeper.v1.RegisterStartResponse
+	21, // 21: gophkeeper.v1.AuthService.RegisterFinish:output_type -> gophkeeper.v1.AuthResponse
+	19, // 22: gophkeeper.v1.AuthService.LoginStart:output_type -> gophkeeper.v1.LoginStartResponse
+	21, // 23: gophkeeper.v1.AuthService.LoginFinish:output_type -> gophkeeper.v1.AuthResponse
+	1,  // 24: gophkeeper.v1.AuthService.Logout:output_type -> gophkeeper.v1.LogoutResponse
+	3,  // 25: gophkeeper.v1.AuthService.LogoutAll:output_type -> gophkeeper.v1.LogoutAllResponse
+	5,  // 26: gophkeeper.v1.PingService.Ping:output_type -> gophkeeper.v1.PingResponse
+	25, // 27: gophkeeper.v1.SyncService.Push:output_type -> gophkeeper.v1.PushResponse
+	28, // 28: gophkeeper.v1.SyncService.Pull:output_type -> gophkeeper.v1.PullResponse
+	14, // 29: gophkeeper.v1.SyncService.Ack:output_type -> gophkeeper.v1.AckResponse
+	12, // 30: gophkeeper.v1.SyncService.State:output_type -> gophkeeper.v1.SyncStateResponse
+	7,  // 31: gophkeeper.v1.SyncService.RevokeDevice:output_type -> gophkeeper.v1.RevokeDeviceResponse
+	10, // 32: gophkeeper.v1.SyncService.ListDevices:output_type -> gophkeeper.v1.ListDevicesResponse
+	30, // 33: gophkeeper.v1.BlobService.Upload:output_type -> gophkeeper.v1.UploadBlobResponse
+	32, // 34: gophkeeper.v1.BlobService.Download:output_type -> gophkeeper.v1.DownloadBlobResponse
+	34, // 35: gophkeeper.v1.BlobService.Delete:output_type -> gophkeeper.v1.DeleteBlobResponse
+	20, // [20:36] is the sub-list for method output_type
+	4,  // [4:20] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_proto_gophkeeper_v1_sync_proto_init() }
@@ -1865,7 +2019,7 @@ func file_proto_gophkeeper_v1_sync_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_gophkeeper_v1_sync_proto_rawDesc), len(file_proto_gophkeeper_v1_sync_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   32,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

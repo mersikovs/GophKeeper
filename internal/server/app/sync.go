@@ -150,6 +150,15 @@ func (s *Sync) RevokeDevice(ctx context.Context, userID int64, deviceID string) 
 	return nil
 }
 
+// ListDevices возвращает активные устройства пользователя.
+func (s *Sync) ListDevices(ctx context.Context, userID int64) ([]domain.Device, error) {
+	devices, err := s.store.ListDevices(ctx, userID)
+	if err != nil {
+		return nil, internal("failed to list devices", err)
+	}
+	return devices, nil
+}
+
 // State возвращает статистику синхронизации устройства.
 func (s *Sync) State(ctx context.Context, userID int64, deviceID string, sinceSeq int64) (active, total, latestSeq, changesSince int64, err error) {
 	if err := s.ensureDevice(ctx, userID, deviceID); err != nil {
