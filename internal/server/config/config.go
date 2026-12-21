@@ -71,7 +71,7 @@ func Load() (Config, error) {
 	if cfg.DBMaxConnIdleTime, err = getEnvDuration("GK_DB_MAX_CONN_IDLE_TIME", 5*time.Minute); err != nil {
 		return Config{}, err
 	}
-	if cfg.SessionTTL, err = getEnvDuration("GK_SESSION_TTL", 24*time.Hour); err != nil {
+	if cfg.SessionTTL, err = getEnvDuration("GK_SESSION_TTL", 2*time.Hour); err != nil {
 		return Config{}, err
 	}
 	if cfg.DBMaxConns <= 0 {

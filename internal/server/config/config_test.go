@@ -55,7 +55,7 @@ func TestLoad(t *testing.T) {
 				MinioSecretKey:    "secret",
 				MinioBucket:       "gophkeeper-blobs",
 				MinioUseSSL:       false,
-				SessionTTL:        24 * time.Hour,
+				SessionTTL:        2 * time.Hour,
 				OpaqueKeyPath:     "opaque_server.key",
 			},
 		},
