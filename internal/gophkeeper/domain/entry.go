@@ -18,6 +18,8 @@ type Entry struct {
 	SyncID        string
 	ServerVersion int64
 	ChangeSeq     int64
+	Revision      int64
+	OpID          string
 	Dirty         bool
 	Deleted       bool
 	BlobID        string

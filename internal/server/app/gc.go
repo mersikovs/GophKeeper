@@ -11,13 +11,44 @@ const (
 	orphanBlobGrace  = 24 * time.Hour
 )
 
+type gcRunState struct {
+	pending bool
+}
+
 func (s *Sync) startGC(ctx context.Context, userID int64) {
+	s.gcMu.Lock()
+	if s.gcRuns == nil {
+		s.gcRuns = make(map[int64]*gcRunState)
+	}
+	if st, ok := s.gcRuns[userID]; ok {
+		st.pending = true
+		s.gcMu.Unlock()
+		return
+	}
+	st := &gcRunState{}
+	s.gcRuns[userID] = st
+	s.gcMu.Unlock()
+
+	baseCtx := context.WithoutCancel(ctx)
 	timeout := s.gcTimeout
 	go func() {
-		gcCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
-		defer cancel()
-		if err := s.runGC(gcCtx, userID); err != nil {
-			slog.Warn("sync GC failed", "err", err)
+		for {
+			gcCtx, cancel := context.WithTimeout(baseCtx, timeout)
+			err := s.runGC(gcCtx, userID)
+			cancel()
+			if err != nil {
+				slog.Warn("sync GC failed", "err", err)
+			}
+
+			s.gcMu.Lock()
+			if st.pending {
+				st.pending = false
+				s.gcMu.Unlock()
+				continue
+			}
+			delete(s.gcRuns, userID)
+			s.gcMu.Unlock()
+			return
 		}
 	}()
 }
@@ -48,25 +79,49 @@ func (s *Sync) runGC(ctx context.Context, userID int64) error {
 	if err != nil {
 		return err
 	}
-	s.deleteBlobList(ctx, userID, blobs, "retired blob")
+	s.deleteBlobList(ctx, userID, blobs, "retired blob", func(ctx context.Context, blobID string) (bool, error) {
+		return s.blobMeta.IsRetiredBlob(ctx, userID, blobID, minSeq)
+	})
 
-	orphans, err := s.blobMeta.ListOrphanBlobs(ctx, userID, s.now().Add(-orphanBlobGrace))
+	olderThan := s.now().Add(-orphanBlobGrace)
+	orphans, err := s.blobMeta.ListOrphanBlobs(ctx, userID, olderThan)
 	if err != nil {
 		return err
 	}
-	s.deleteBlobList(ctx, userID, orphans, "orphan blob")
+	s.deleteBlobList(ctx, userID, orphans, "orphan blob", func(ctx context.Context, blobID string) (bool, error) {
+		return s.blobMeta.IsOrphanBlob(ctx, userID, blobID, olderThan)
+	})
 
 	return s.store.DeleteRetiredTombstones(ctx, userID, minSeq)
 }
 
-func (s *Sync) deleteBlobList(ctx context.Context, userID int64, blobIDs []string, label string) {
+func (s *Sync) deleteBlobList(
+	ctx context.Context,
+	userID int64,
+	blobIDs []string,
+	label string,
+	stillEligible func(context.Context, string) (bool, error),
+) {
 	for _, blobID := range blobIDs {
-		if err := s.blobs.Delete(ctx, userID, blobID); err != nil {
-			slog.Warn("failed to delete "+label, "blob_id", blobID, "err", err)
-			continue
-		}
-		if err := s.blobMeta.DeleteBlobMeta(ctx, userID, blobID); err != nil {
-			slog.Warn("failed to delete "+label+" metadata", "blob_id", blobID, "err", err)
+		err := s.blobMeta.WithBlobLock(ctx, userID, blobID, func(lockCtx context.Context) error {
+			ok, err := stillEligible(lockCtx, blobID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return nil
+			}
+			if err := s.blobs.Delete(lockCtx, userID, blobID); err != nil {
+				slog.Warn("failed to delete "+label, "blob_id", blobID, "err", err)
+				return nil
+			}
+			if err := s.blobMeta.DeleteBlobMeta(lockCtx, userID, blobID); err != nil {
+				slog.Warn("failed to delete "+label+" metadata", "blob_id", blobID, "err", err)
+			}
+			return nil
+		})
+		if err != nil {
+			slog.Warn("failed to lock "+label, "blob_id", blobID, "err", err)
 		}
 	}
 }

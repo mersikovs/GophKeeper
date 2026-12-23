@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 
 	"github.com/mersikovs/GophKeeper/internal/gophkeeper/storage"
@@ -19,8 +21,8 @@ func (s *Store) CreateEntry(ctx context.Context, userID int64, kind, title strin
 		return 0, err
 	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO entries(user_id, kind, title, payload, metadata, sync_id, dirty)
-		 VALUES(?, ?, ?, ?, ?, lower(hex(randomblob(16))), 1)`,
+		`INSERT INTO entries(user_id, kind, title, payload, metadata, sync_id, revision, op_id, dirty)
+		 VALUES(?, ?, ?, ?, ?, lower(hex(randomblob(16))), 1, lower(hex(randomblob(16))), 1)`,
 		userID, kind, title, payload, string(metaJSON),
 	)
 	if err != nil {
@@ -31,7 +33,7 @@ func (s *Store) CreateEntry(ctx context.Context, userID int64, kind, title strin
 }
 
 const entryColumns = `id, user_id, kind, title, payload, metadata, created, updated,
-	sync_id, server_version, change_seq, dirty, deleted, blob_id`
+	sync_id, server_version, change_seq, revision, op_id, dirty, deleted, blob_id`
 
 func scanEntry(scan func(dest ...any) error) (storage.Entry, error) {
 	var e storage.Entry
@@ -39,7 +41,7 @@ func scanEntry(scan func(dest ...any) error) (storage.Entry, error) {
 	var dirty, deleted int
 	if err := scan(
 		&e.ID, &e.UserID, &e.Kind, &e.Title, &e.Payload, &metaStr, &e.Created, &e.Updated,
-		&e.SyncID, &e.ServerVersion, &e.ChangeSeq, &dirty, &deleted, &e.BlobID,
+		&e.SyncID, &e.ServerVersion, &e.ChangeSeq, &e.Revision, &e.OpID, &dirty, &deleted, &e.BlobID,
 	); err != nil {
 		return storage.Entry{}, err
 	}
@@ -77,6 +79,21 @@ func (s *Store) ListEntries(ctx context.Context, userID int64) ([]storage.Entry,
 	return out, rows.Err()
 }
 
+// GetEntryBySyncID возвращает запись по sync_id, включая tombstone.
+func (s *Store) GetEntryBySyncID(ctx context.Context, userID int64, syncID string) (storage.Entry, error) {
+	e, err := scanEntry(s.db.QueryRowContext(ctx,
+		`SELECT `+entryColumns+` FROM entries WHERE user_id = ? AND sync_id = ?`,
+		userID, syncID,
+	).Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return storage.Entry{}, storage.ErrEntryNotFound
+	}
+	if err != nil {
+		return storage.Entry{}, err
+	}
+	return e, nil
+}
+
 // HasEntries сообщает, есть ли у пользователя хоть одна запись, включая
 // удалённые tombstone.
 func (s *Store) HasEntries(ctx context.Context, userID int64) (bool, error) {
@@ -95,7 +112,8 @@ func (s *Store) HasEntries(ctx context.Context, userID int64) (bool, error) {
 func (s *Store) DeleteEntry(ctx context.Context, userID, entryID int64) error {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE entries
-		 SET deleted = 1, dirty = 1, updated = CURRENT_TIMESTAMP
+		 SET deleted = 1, dirty = 1, revision = revision + 1,
+		     op_id = lower(hex(randomblob(16))), updated = CURRENT_TIMESTAMP
 		 WHERE id = ? AND user_id = ? AND deleted = 0`,
 		entryID, userID,
 	)
@@ -122,7 +140,8 @@ func (s *Store) UpdateEntry(ctx context.Context, userID, entryID int64, kind, ti
 
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE entries
-		 SET kind = ?, title = ?, payload = ?, metadata = ?, blob_id = '', dirty = 1, updated = CURRENT_TIMESTAMP
+		 SET kind = ?, title = ?, payload = ?, metadata = ?, blob_id = '', dirty = 1,
+		     revision = revision + 1, op_id = lower(hex(randomblob(16))), updated = CURRENT_TIMESTAMP
          WHERE id = ? AND user_id = ?`,
 		kind, title, payload, string(metaJSON), entryID, userID,
 	)

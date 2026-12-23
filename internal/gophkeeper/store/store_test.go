@@ -192,6 +192,7 @@ func TestStoreEntryAndSyncRepo(t *testing.T) {
 		SyncID:        entry.SyncID,
 		ServerVersion: 2,
 		ChangeSeq:     10,
+		LocalRevision: entry.Revision,
 	}}); err != nil {
 		t.Fatalf("MarkSynced: %v", err)
 	}

@@ -8,8 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ListRetiredBlobs возвращает blob_id пользователя, у которых retired_at_seq
-// больше нуля и не превышает minSeq, нужно для удаления устаревших файлов
+// ListRetiredBlobs возвращает blob_id, доступные для удаления при minSeq.
 func (s *Store) ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]string, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT blob_id FROM file_blobs
@@ -31,9 +30,7 @@ func (s *Store) ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]s
 	return ids, rows.Err()
 }
 
-// ListOrphanBlobs возвращает blob_id пользователя, которые не привязаны ни к
-// одной записи синхронизации и не обновлялись после olderThan. Нужен для
-// очистки blob-ов, загруженных без успешного Push.
+// ListOrphanBlobs возвращает blob_id, не привязанные к записям.
 func (s *Store) ListOrphanBlobs(ctx context.Context, userID int64, olderThan time.Time) ([]string, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT fb.blob_id FROM file_blobs fb
@@ -62,8 +59,43 @@ func (s *Store) ListOrphanBlobs(ctx context.Context, userID int64, olderThan tim
 	return ids, rows.Err()
 }
 
-// SaveBlob сохраняет или обновляет метаданные blob: размер и время обновления.
-// При повторной загрузке retired_at_seq сбрасывается в 0.
+// IsOrphanBlob проверяет, что blob всё ещё можно удалить как сироту.
+func (s *Store) IsOrphanBlob(ctx context.Context, userID int64, blobID string, olderThan time.Time) (bool, error) {
+	var ok bool
+	err := s.pool.QueryRow(ctx,
+		`SELECT EXISTS (
+		     SELECT 1 FROM file_blobs fb
+		     WHERE fb.user_id = $1
+		       AND fb.blob_id = $2
+		       AND fb.retired_at_seq = 0
+		       AND fb.updated_at < $3
+		       AND NOT EXISTS (
+		           SELECT 1 FROM sync_records sr
+		           WHERE sr.user_id = fb.user_id AND sr.blob_id = fb.blob_id
+		       )
+		 )`,
+		userID, blobID, olderThan,
+	).Scan(&ok)
+	return ok, err
+}
+
+// IsRetiredBlob проверяет, что blob всё ещё можно удалить как retired.
+func (s *Store) IsRetiredBlob(ctx context.Context, userID int64, blobID string, minSeq int64) (bool, error) {
+	var ok bool
+	err := s.pool.QueryRow(ctx,
+		`SELECT EXISTS (
+		     SELECT 1 FROM file_blobs
+		     WHERE user_id = $1
+		       AND blob_id = $2
+		       AND retired_at_seq > 0
+		       AND retired_at_seq <= $3
+		 )`,
+		userID, blobID, minSeq,
+	).Scan(&ok)
+	return ok, err
+}
+
+// SaveBlob сохраняет метаданные blob.
 func (s *Store) SaveBlob(ctx context.Context, userID int64, blobID string, size int64) error {
 	_, err := s.pool.Exec(ctx,
 		`INSERT INTO file_blobs(user_id, blob_id, size, updated_at)
@@ -88,7 +120,7 @@ func (s *Store) GetBlobSize(ctx context.Context, userID int64, blobID string) (i
 	return size, err
 }
 
-// DeleteBlobMeta удаляет метаданные blob. Если запись не найдена =  ErrBlobNotFound
+// DeleteBlobMeta удаляет метаданные blob.
 func (s *Store) DeleteBlobMeta(ctx context.Context, userID int64, blobID string) error {
 	res, err := s.pool.Exec(ctx,
 		`DELETE FROM file_blobs WHERE user_id = $1 AND blob_id = $2`,

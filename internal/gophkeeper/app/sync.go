@@ -15,8 +15,10 @@ import (
 // SyncRepo — порт локального хранилища, нужный синхронизации
 type SyncRepo interface {
 	ListDirtyEntries(ctx context.Context, userID int64) ([]domain.Entry, error)
+	GetEntryBySyncID(ctx context.Context, userID int64, syncID string) (domain.Entry, error)
 	MarkSynced(ctx context.Context, userID int64, acks []domain.SyncAck) error
 	ApplyPulledChange(ctx context.Context, userID int64, change domain.PulledChange) error
+	AcceptPulledChange(ctx context.Context, userID int64, change domain.PulledChange, expectedRevision int64) error
 	GetSyncState(ctx context.Context, userID int64) (domain.SyncState, error)
 	GetLocalSyncStats(ctx context.Context, userID int64) (domain.LocalSyncStats, error)
 	SetLastPulledSeq(ctx context.Context, userID, seq int64) error
@@ -49,14 +51,18 @@ type SyncSession struct {
 }
 
 func (s *Sync) applyRemoteRecord(ctx context.Context, sess SyncSession, rec domain.SyncRecord) error {
+	return s.applyRemoteRecordWithRevision(ctx, sess, rec, 0)
+}
+
+func (s *Sync) applyRemoteRecordWithRevision(ctx context.Context, sess SyncSession, rec domain.SyncRecord, expectedRevision int64) error {
 	if rec.Deleted {
-		return s.repo.ApplyPulledChange(ctx, sess.UserID, domain.PulledChange{
+		return s.savePulledChange(ctx, sess, domain.PulledChange{
 			SyncID:        rec.RecordID,
 			ServerVersion: rec.Version,
 			ChangeSeq:     rec.ChangeSeq,
 			Deleted:       true,
 			BlobID:        rec.BlobID,
-		})
+		}, expectedRevision)
 	}
 
 	env, err := DecryptSyncEnvelope(s.codec, sess.SymKey, rec.RecordID, rec.Ciphertext)
@@ -99,7 +105,7 @@ func (s *Sync) applyRemoteRecord(ctx context.Context, sess SyncSession, rec doma
 		env.Payload = newPayload
 	}
 
-	return s.repo.ApplyPulledChange(ctx, sess.UserID, domain.PulledChange{
+	return s.savePulledChange(ctx, sess, domain.PulledChange{
 		SyncID:        rec.RecordID,
 		Kind:          env.Kind,
 		Title:         env.Title,
@@ -108,7 +114,14 @@ func (s *Sync) applyRemoteRecord(ctx context.Context, sess SyncSession, rec doma
 		ServerVersion: rec.Version,
 		ChangeSeq:     rec.ChangeSeq,
 		BlobID:        rec.BlobID,
-	})
+	}, expectedRevision)
+}
+
+func (s *Sync) savePulledChange(ctx context.Context, sess SyncSession, change domain.PulledChange, expectedRevision int64) error {
+	if expectedRevision > 0 {
+		return s.repo.AcceptPulledChange(ctx, sess.UserID, change, expectedRevision)
+	}
+	return s.repo.ApplyPulledChange(ctx, sess.UserID, change)
 }
 
 func (s *Sync) uploadDirtyBlobs(ctx context.Context, sess SyncSession, dirty []domain.Entry) error {
@@ -180,6 +193,7 @@ func (s *Sync) buildBatch(sess SyncSession, entries []domain.Entry, start int) (
 			Ciphertext:  ciphertext,
 			Deleted:     e.Deleted,
 			BlobID:      blobID,
+			OpID:        e.OpID,
 		})
 		batchEntries = append(batchEntries, e)
 		batchBytes += len(ciphertext)
@@ -216,6 +230,7 @@ func (s *Sync) pushBatch(
 				SyncID:        r.RecordID,
 				ServerVersion: r.Version,
 				ChangeSeq:     r.ChangeSeq,
+				LocalRevision: local.Revision,
 			})
 			sent++
 		} else if addConflict != nil {
@@ -294,6 +309,17 @@ func (s *Sync) pullPage(
 			break
 		}
 		if err := s.applyRemoteRecord(ctx, sess, rec); err != nil {
+			if errors.Is(err, domain.ErrLocalEntryChanged) {
+				local, getErr := s.repo.GetEntryBySyncID(ctx, sess.UserID, rec.RecordID)
+				if getErr != nil {
+					return since, pulled, false, getErr
+				}
+				if addConflict != nil {
+					addConflict(local, rec.Version, rec.ChangeSeq, rec.Deleted, rec.Ciphertext, rec.BlobID)
+				}
+				stopped = true
+				break
+			}
 			return since, pulled, false, err
 		}
 		pulled++
@@ -316,7 +342,10 @@ func (s *Sync) pullPage(
 			return since, pulled, false, err
 		}
 	}
-	if since <= pageSince || len(records) < syncPullLimit {
+	if !resp.HasMore {
+		return since, pulled, true, nil
+	}
+	if since <= pageSince {
 		return since, pulled, true, nil
 	}
 	return since, pulled, false, nil
@@ -499,6 +528,8 @@ const (
 	ConflictNoticeRemoteChanged
 	// ConflictNoticeServerAccepted — серверная версия применена локально.
 	ConflictNoticeServerAccepted
+	// ConflictNoticeLocalChanged — локальная запись изменилась после снимка конфликта.
+	ConflictNoticeLocalChanged
 )
 
 // ConflictResolution — результат разрешения конфликта.
@@ -523,6 +554,15 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 	if err != nil {
 		return ConflictResolution{}, err
 	}
+	current, err := s.repo.GetEntryBySyncID(ctx, sess.UserID, c.SyncID)
+	if err != nil {
+		return ConflictResolution{}, err
+	}
+	if current.Revision != c.Local.Revision {
+		updated := c
+		updated.Local = current
+		return ConflictResolution{Updated: &updated, Notice: ConflictNoticeLocalChanged}, nil
+	}
 	var ciphertext []byte
 	blobID := ""
 	if !c.Local.Deleted {
@@ -541,6 +581,7 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 		Ciphertext:  ciphertext,
 		Deleted:     c.Local.Deleted,
 		BlobID:      blobID,
+		OpID:        c.Local.OpID,
 	}})
 	if err != nil {
 		return ConflictResolution{}, err
@@ -554,6 +595,7 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 				SyncID:        c.SyncID,
 				ServerVersion: r.Version,
 				ChangeSeq:     r.ChangeSeq,
+				LocalRevision: c.Local.Revision,
 			}}); err != nil {
 				return ConflictResolution{}, err
 			}
@@ -587,6 +629,13 @@ func (s *Sync) AcceptServer(ctx context.Context, sess SyncSession, c Conflict) (
 	if err := ctx.Err(); err != nil {
 		return ConflictResolution{}, err
 	}
+	current, err := s.repo.GetEntryBySyncID(ctx, sess.UserID, c.SyncID)
+	if err != nil {
+		return ConflictResolution{}, err
+	}
+	if current.Revision != c.Local.Revision {
+		return localChangedResolution(c, current), nil
+	}
 	rec := domain.SyncRecord{
 		RecordID:   c.SyncID,
 		Version:    c.RemoteVersion,
@@ -595,8 +644,21 @@ func (s *Sync) AcceptServer(ctx context.Context, sess SyncSession, c Conflict) (
 		Ciphertext: c.RemoteCiphertext,
 		BlobID:     c.RemoteBlobID,
 	}
-	if err := s.applyRemoteRecord(ctx, sess, rec); err != nil {
+	if err := s.applyRemoteRecordWithRevision(ctx, sess, rec, c.Local.Revision); err != nil {
+		if errors.Is(err, domain.ErrLocalEntryChanged) {
+			current, getErr := s.repo.GetEntryBySyncID(ctx, sess.UserID, c.SyncID)
+			if getErr != nil {
+				return ConflictResolution{}, getErr
+			}
+			return localChangedResolution(c, current), nil
+		}
 		return ConflictResolution{}, err
 	}
 	return ConflictResolution{Notice: ConflictNoticeServerAccepted}, nil
+}
+
+func localChangedResolution(c Conflict, current domain.Entry) ConflictResolution {
+	updated := c
+	updated.Local = current
+	return ConflictResolution{Updated: &updated, Notice: ConflictNoticeLocalChanged}
 }

@@ -69,6 +69,18 @@ func (f *fakeUploadBlobStore) ListOrphanBlobs(context.Context, int64, time.Time)
 	return nil, nil
 }
 
+func (f *fakeUploadBlobStore) IsRetiredBlob(context.Context, int64, string, int64) (bool, error) {
+	return true, nil
+}
+
+func (f *fakeUploadBlobStore) IsOrphanBlob(context.Context, int64, string, time.Time) (bool, error) {
+	return true, nil
+}
+
+func (f *fakeUploadBlobStore) WithBlobLock(ctx context.Context, _ int64, _ string, fn func(context.Context) error) error {
+	return fn(ctx)
+}
+
 type fakeUploadStream struct {
 	grpc.ServerStream
 	ctx       context.Context

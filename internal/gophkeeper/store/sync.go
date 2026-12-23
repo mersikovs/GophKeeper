@@ -45,9 +45,12 @@ func (s *Store) MarkSynced(ctx context.Context, userID int64, acks []storage.Syn
 	for _, ack := range acks {
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE entries
-			 SET server_version = ?, change_seq = ?, dirty = 0
+			 SET server_version = CASE WHEN ? > server_version THEN ? ELSE server_version END,
+			     change_seq = CASE WHEN ? > server_version THEN ? ELSE change_seq END,
+			     dirty = CASE WHEN revision = ? THEN 0 ELSE dirty END
 			 WHERE user_id = ? AND sync_id = ?`,
-			ack.ServerVersion, ack.ChangeSeq, userID, ack.SyncID,
+			ack.ServerVersion, ack.ServerVersion, ack.ServerVersion, ack.ChangeSeq,
+			ack.LocalRevision, userID, ack.SyncID,
 		); err != nil {
 			return err
 		}
@@ -55,19 +58,45 @@ func (s *Store) MarkSynced(ctx context.Context, userID int64, acks []storage.Syn
 	return tx.Commit()
 }
 
-// ApplyPulledChange применяет изменение, полученное с сервера.
+// ApplyPulledChange применяет изменение сервера.
 func (s *Store) ApplyPulledChange(ctx context.Context, userID int64, change storage.PulledChange) error {
 	if change.SyncID == "" {
 		return fmt.Errorf("полученное изменение не содержит sync_id")
 	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var revision int64
+	var dirty int
+	err = tx.QueryRowContext(ctx,
+		`SELECT revision, dirty FROM entries WHERE user_id = ? AND sync_id = ?`,
+		userID, change.SyncID,
+	).Scan(&revision, &dirty)
+	exists := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if exists && dirty != 0 {
+		return storage.ErrLocalEntryChanged
+	}
+
 	if change.Deleted {
-		_, err := s.db.ExecContext(ctx,
+		if !exists {
+			return tx.Commit()
+		}
+		if _, err := tx.ExecContext(ctx,
 			`UPDATE entries
-			 SET deleted = 1, dirty = 0, server_version = ?, change_seq = ?, updated = CURRENT_TIMESTAMP
+			 SET deleted = 1, dirty = 0, op_id = '', server_version = ?, change_seq = ?,
+			     revision = revision + 1, updated = CURRENT_TIMESTAMP
 			 WHERE user_id = ? AND sync_id = ?`,
 			change.ServerVersion, change.ChangeSeq, userID, change.SyncID,
-		)
-		return err
+		); err != nil {
+			return err
+		}
+		return tx.Commit()
 	}
 
 	meta := change.Metadata
@@ -78,9 +107,9 @@ func (s *Store) ApplyPulledChange(ctx context.Context, userID int64, change stor
 	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO entries(user_id, kind, title, payload, metadata, sync_id, server_version, change_seq, dirty, deleted, blob_id)
-		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO entries(user_id, kind, title, payload, metadata, sync_id, revision, op_id, server_version, change_seq, dirty, deleted, blob_id)
+		 VALUES(?, ?, ?, ?, ?, ?, 1, '', ?, ?, 0, 0, ?)
 		 ON CONFLICT(user_id, sync_id) DO UPDATE SET
 		     kind = excluded.kind,
 		     title = excluded.title,
@@ -88,14 +117,67 @@ func (s *Store) ApplyPulledChange(ctx context.Context, userID int64, change stor
 		     metadata = excluded.metadata,
 		     server_version = excluded.server_version,
 		     change_seq = excluded.change_seq,
+		     revision = entries.revision + 1,
+		     op_id = '',
 		     dirty = 0,
 		     deleted = 0,
 		     blob_id = excluded.blob_id,
 		     updated = CURRENT_TIMESTAMP`,
 		userID, change.Kind, change.Title, change.Payload, string(metaJSON),
 		change.SyncID, change.ServerVersion, change.ChangeSeq, change.BlobID,
-	)
-	return err
+	); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// AcceptPulledChange применяет серверную версию при ожидаемой ревизии.
+func (s *Store) AcceptPulledChange(ctx context.Context, userID int64, change storage.PulledChange, expectedRevision int64) error {
+	if change.SyncID == "" {
+		return fmt.Errorf("полученное изменение не содержит sync_id")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var res sql.Result
+	if change.Deleted {
+		res, err = tx.ExecContext(ctx,
+			`UPDATE entries
+			 SET deleted = 1, dirty = 0, op_id = '', server_version = ?, change_seq = ?,
+			     revision = revision + 1, updated = CURRENT_TIMESTAMP
+			 WHERE user_id = ? AND sync_id = ? AND revision = ?`,
+			change.ServerVersion, change.ChangeSeq, userID, change.SyncID, expectedRevision,
+		)
+	} else {
+		meta := change.Metadata
+		if meta == nil {
+			meta = map[string]string{}
+		}
+		var metaJSON []byte
+		metaJSON, err = json.Marshal(meta)
+		if err == nil {
+			res, err = tx.ExecContext(ctx,
+				`UPDATE entries
+				 SET kind = ?, title = ?, payload = ?, metadata = ?, blob_id = ?,
+				     server_version = ?, change_seq = ?, dirty = 0, deleted = 0, op_id = '',
+				     revision = revision + 1, updated = CURRENT_TIMESTAMP
+				 WHERE user_id = ? AND sync_id = ? AND revision = ?`,
+				change.Kind, change.Title, change.Payload, string(metaJSON), change.BlobID,
+				change.ServerVersion, change.ChangeSeq, userID, change.SyncID, expectedRevision,
+			)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return storage.ErrLocalEntryChanged
+	}
+	return tx.Commit()
 }
 
 // GetSyncState возвращает курсор last_pulled_seq и время последней синхронизации.

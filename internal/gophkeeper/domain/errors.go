@@ -9,4 +9,6 @@ var (
 	ErrInvalidPassword = errors.New("invalid password")
 	// ErrEntryNotFound возвращается, когда локальная запись не найдена.
 	ErrEntryNotFound = errors.New("запись не найдена")
+	// ErrLocalEntryChanged возвращается, когда локальная запись изменена.
+	ErrLocalEntryChanged = errors.New("локальная запись изменена")
 )

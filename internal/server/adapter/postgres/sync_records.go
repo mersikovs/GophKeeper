@@ -3,37 +3,90 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
-// PushChanges применяет пакет изменений пользователя в одной транзакции
+// normalizeCiphertext готовит значение для BYTEA NOT NULL.
+func normalizeCiphertext(ciphertext []byte, deleted bool) ([]byte, error) {
+	if deleted {
+		return []byte{}, nil
+	}
+	if len(ciphertext) == 0 {
+		return nil, errors.New("для неудалённой записи требуется шифротекст")
+	}
+	return ciphertext, nil
+}
+
+// PushChanges применяет пакет изменений пользователя в одной транзакции.
 func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change) ([]PushResult, error) {
+	heldLocks := make(map[string]func())
+	var lockOrder []func()
+	defer func() {
+		for i := len(lockOrder) - 1; i >= 0; i-- {
+			lockOrder[i]()
+		}
+	}()
+	lockBlob := func(blobID string) error {
+		if _, ok := heldLocks[blobID]; ok {
+			return nil
+		}
+		release, err := s.blobLocks.lock(ctx, blobLockKey{userID: userID, blobID: blobID})
+		if err != nil {
+			return err
+		}
+		heldLocks[blobID] = release
+		lockOrder = append(lockOrder, release)
+		return nil
+	}
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, userID); err != nil {
+		return nil, fmt.Errorf("acquire push lock for user %d: %w", userID, err)
+	}
+
 	results := make([]PushResult, 0, len(changes))
 	for _, ch := range changes {
+		ciphertext, err := normalizeCiphertext(ch.Ciphertext, ch.Deleted)
+		if err != nil {
+			return nil, fmt.Errorf("record %q: %w", ch.RecordID, err)
+		}
+
 		var currentVersion, currentSeq int64
 		var currentDeleted bool
 		var currentCiphertext []byte
-		var currentBlobID string
-		err := tx.QueryRow(ctx,
-			`SELECT version, change_seq, deleted, ciphertext, blob_id FROM sync_records
+		var currentBlobID, currentOpID string
+		err = tx.QueryRow(ctx,
+			`SELECT version, change_seq, deleted, ciphertext, blob_id, last_op_id FROM sync_records
 			 WHERE user_id = $1 AND record_id = $2 FOR UPDATE`,
 			userID, ch.RecordID,
-		).Scan(&currentVersion, &currentSeq, &currentDeleted, &currentCiphertext, &currentBlobID)
+		).Scan(&currentVersion, &currentSeq, &currentDeleted, &currentCiphertext, &currentBlobID, &currentOpID)
 		exists := true
 		if errors.Is(err, pgx.ErrNoRows) {
 			exists = false
 			currentVersion = 0
 		} else if err != nil {
 			return nil, err
+		}
+
+		if exists && ch.OpID != "" && currentOpID == ch.OpID {
+			results = append(results, PushResult{
+				RecordID:  ch.RecordID,
+				Accepted:  true,
+				Version:   currentVersion,
+				ChangeSeq: currentSeq,
+				Deleted:   currentDeleted,
+				BlobID:    currentBlobID,
+			})
+			continue
 		}
 
 		accepted, newVersion := domain.DecidePush(ch.BaseVersion, currentVersion)
@@ -50,15 +103,32 @@ func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change)
 			continue
 		}
 
+		newBlobID := ch.BlobID
+		if ch.Deleted {
+			newBlobID = ""
+		}
+		if newBlobID != "" {
+			if err := lockBlob(newBlobID); err != nil {
+				return nil, err
+			}
+			res, err := tx.Exec(ctx,
+				`UPDATE file_blobs SET retired_at_seq = 0, updated_at = now()
+				 WHERE user_id = $1 AND blob_id = $2`,
+				userID, newBlobID,
+			)
+			if err != nil {
+				return nil, err
+			}
+			if res.RowsAffected() == 0 {
+				return nil, fmt.Errorf("record %q: %w", ch.RecordID, domain.ErrBlobNotFound)
+			}
+		}
+
 		var seq int64
 		if err := tx.QueryRow(ctx, `SELECT nextval('sync_change_seq')`).Scan(&seq); err != nil {
 			return nil, err
 		}
 
-		newBlobID := ch.BlobID
-		if ch.Deleted {
-			newBlobID = ""
-		}
 		if exists && currentBlobID != "" && currentBlobID != newBlobID {
 			if _, err := tx.Exec(ctx,
 				`UPDATE file_blobs SET retired_at_seq = $3, updated_at = now()
@@ -71,16 +141,17 @@ func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change)
 
 		if !exists {
 			_, err = tx.Exec(ctx,
-				`INSERT INTO sync_records(user_id, record_id, version, change_seq, ciphertext, deleted, blob_id, updated_at)
-				 VALUES($1, $2, $3, $4, $5, $6, $7, now())`,
-				userID, ch.RecordID, newVersion, seq, ch.Ciphertext, ch.Deleted, newBlobID,
+				`INSERT INTO sync_records(user_id, record_id, version, change_seq, ciphertext, deleted, blob_id, last_op_id, updated_at)
+				 VALUES($1, $2, $3, $4, $5, $6, $7, $8, now())`,
+				userID, ch.RecordID, newVersion, seq, ciphertext, ch.Deleted, newBlobID, ch.OpID,
 			)
 		} else {
 			_, err = tx.Exec(ctx,
 				`UPDATE sync_records
-				 SET version = $3, change_seq = $4, ciphertext = $5, deleted = $6, blob_id = $7, updated_at = now()
+				 SET version = $3, change_seq = $4, ciphertext = $5, deleted = $6, blob_id = $7,
+				     last_op_id = $8, updated_at = now()
 				 WHERE user_id = $1 AND record_id = $2`,
-				userID, ch.RecordID, newVersion, seq, ch.Ciphertext, ch.Deleted, newBlobID,
+				userID, ch.RecordID, newVersion, seq, ciphertext, ch.Deleted, newBlobID, ch.OpID,
 			)
 		}
 		if err != nil {
@@ -91,6 +162,7 @@ func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change)
 			Accepted:  true,
 			Version:   newVersion,
 			ChangeSeq: seq,
+			Deleted:   ch.Deleted,
 			BlobID:    newBlobID,
 		})
 	}
@@ -101,42 +173,65 @@ func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change)
 	return results, nil
 }
 
-// PullChanges возвращает записи пользователя с change_seq больше sinceSeq в
-// порядке возрастания change_seq.
-func (s *Store) PullChanges(ctx context.Context, userID, sinceSeq int64, limit int) ([]Record, int64, error) {
+const pullRecordOverheadBytes = 64
+
+func estimateRecordBytes(r Record) int {
+	return len(r.Ciphertext) + len(r.RecordID) + len(r.BlobID) + pullRecordOverheadBytes
+}
+
+// PullChanges возвращает страницу записей после sinceSeq.
+func (s *Store) PullChanges(ctx context.Context, userID, sinceSeq int64, limit int, maxBytes int) (domain.PullPage, error) {
 	if limit <= 0 {
 		limit = 100
 	}
 	if limit > 1000 {
 		limit = 1000
 	}
+	if maxBytes <= 0 {
+		return domain.PullPage{}, errors.New("бюджет страницы Pull должен быть положительным")
+	}
+
 	rows, err := s.pool.Query(ctx,
 		`SELECT record_id, version, change_seq, ciphertext, deleted, blob_id
 		 FROM sync_records
 		 WHERE user_id = $1 AND change_seq > $2
 		 ORDER BY change_seq
 		 LIMIT $3`,
-		userID, sinceSeq, limit,
+		userID, sinceSeq, limit+1,
 	)
 	if err != nil {
-		return nil, sinceSeq, err
+		return domain.PullPage{NextSeq: sinceSeq}, err
 	}
 	defer rows.Close()
 
-	var records []Record
-	nextSeq := sinceSeq
+	page := domain.PullPage{NextSeq: sinceSeq}
+	totalBytes := 0
 	for rows.Next() {
 		var r Record
 		if err := rows.Scan(&r.RecordID, &r.Version, &r.ChangeSeq, &r.Ciphertext, &r.Deleted, &r.BlobID); err != nil {
-			return nil, sinceSeq, err
+			return page, err
 		}
-		records = append(records, r)
-		nextSeq = r.ChangeSeq
+		if len(page.Records) >= limit {
+			page.HasMore = true
+			break
+		}
+		recordBytes := estimateRecordBytes(r)
+		if totalBytes+recordBytes > maxBytes {
+			if len(page.Records) == 0 {
+				return page, fmt.Errorf("запись %q: размер %d байт превышает бюджет страницы Pull %d байт",
+					r.RecordID, recordBytes, maxBytes)
+			}
+			page.HasMore = true
+			break
+		}
+		page.Records = append(page.Records, r)
+		page.NextSeq = r.ChangeSeq
+		totalBytes += recordBytes
 	}
 	if err := rows.Err(); err != nil {
-		return nil, sinceSeq, err
+		return page, err
 	}
-	return records, nextSeq, nil
+	return page, nil
 }
 
 // GetSyncState возвращает статистику пользователя

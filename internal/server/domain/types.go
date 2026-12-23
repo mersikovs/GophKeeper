@@ -28,6 +28,7 @@ type Change struct {
 	Ciphertext  []byte
 	Deleted     bool
 	BlobID      string
+	OpID        string
 }
 
 // PushResult — результат применения изменения: принято ли оно, версия и
@@ -57,4 +58,11 @@ type Record struct {
 	Ciphertext []byte
 	Deleted    bool
 	BlobID     string
+}
+
+// PullPage — страница записей синхронизации.
+type PullPage struct {
+	Records []Record
+	NextSeq int64
+	HasMore bool
 }

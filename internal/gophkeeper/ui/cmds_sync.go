@@ -118,6 +118,8 @@ func conflictNoticeText(notice app.ConflictNotice) string {
 	switch notice {
 	case app.ConflictNoticeRemoteChanged:
 		return "Сервер снова изменил запись — выберите действие ещё раз."
+	case app.ConflictNoticeLocalChanged:
+		return "Локальная запись изменилась — выберите действие ещё раз."
 	case app.ConflictNoticeServerAccepted:
 		return "Принята серверная версия."
 	default:

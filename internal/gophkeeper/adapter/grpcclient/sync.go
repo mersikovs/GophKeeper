@@ -48,6 +48,7 @@ func (c *Client) Push(ctx context.Context, token, deviceID string, changes []dom
 			Ciphertext:  ch.Ciphertext,
 			Deleted:     ch.Deleted,
 			BlobId:      ch.BlobID,
+			OpId:        ch.OpID,
 		}
 	}
 	resp, err := c.sync.Push(ctx, req)
@@ -87,6 +88,7 @@ func (c *Client) Pull(ctx context.Context, token, deviceID string, sinceSeq int6
 	out := domain.PullPage{
 		Records: make([]domain.SyncRecord, len(resp.GetRecords())),
 		NextSeq: resp.GetNextSeq(),
+		HasMore: resp.GetHasMore(),
 	}
 	for i, r := range resp.GetRecords() {
 		out.Records[i] = domain.SyncRecord{

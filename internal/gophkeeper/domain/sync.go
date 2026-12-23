@@ -5,6 +5,7 @@ type SyncAck struct {
 	SyncID        string
 	ServerVersion int64
 	ChangeSeq     int64
+	LocalRevision int64
 }
 
 // PulledChange — изменение записи, полученное с сервера и готовое к применению
@@ -42,6 +43,7 @@ type RecordChange struct {
 	Ciphertext  []byte
 	Deleted     bool
 	BlobID      string
+	OpID        string
 }
 
 // RecordResult — результат применения одного изменения сервером
@@ -74,6 +76,7 @@ type SyncRecord struct {
 type PullPage struct {
 	Records []SyncRecord
 	NextSeq int64
+	HasMore bool
 }
 
 // SyncStateResponse — статистика синхронизации, которую сервер возвращает по

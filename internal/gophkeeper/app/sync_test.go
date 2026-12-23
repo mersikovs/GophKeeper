@@ -16,6 +16,10 @@ type fakeSyncRepo struct {
 	applyUser     int64
 	applied       []domain.PulledChange
 	applyErr      error
+	acceptRev     int64
+	entry         domain.Entry
+	entryErr      error
+	entryCalls    int
 	setBlobCalls  int
 	setBlobUser   int64
 	setBlobEntry  int64
@@ -51,10 +55,29 @@ func (f *fakeSyncRepo) MarkSynced(_ context.Context, userID int64, acks []domain
 	return f.markErr
 }
 
+func (f *fakeSyncRepo) GetEntryBySyncID(_ context.Context, _ int64, syncID string) (domain.Entry, error) {
+	f.entryCalls++
+	if f.entryErr != nil {
+		return domain.Entry{}, f.entryErr
+	}
+	if f.entry.SyncID != "" {
+		return f.entry, nil
+	}
+	return domain.Entry{SyncID: syncID}, nil
+}
+
 func (f *fakeSyncRepo) ApplyPulledChange(_ context.Context, userID int64, change domain.PulledChange) error {
 	f.applyCalls++
 	f.applyUser = userID
 	f.applied = append(f.applied, change)
+	return f.applyErr
+}
+
+func (f *fakeSyncRepo) AcceptPulledChange(_ context.Context, userID int64, change domain.PulledChange, expectedRevision int64) error {
+	f.applyCalls++
+	f.applyUser = userID
+	f.applied = append(f.applied, change)
+	f.acceptRev = expectedRevision
 	return f.applyErr
 }
 

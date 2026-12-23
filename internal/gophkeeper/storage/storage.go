@@ -50,9 +50,10 @@ const (
 
 // ErrUserNotFound, ErrInvalidPassword и ErrEntryNotFound — алиасы доменных ошибок.
 var (
-	ErrUserNotFound    = domain.ErrUserNotFound
-	ErrInvalidPassword = domain.ErrInvalidPassword
-	ErrEntryNotFound   = domain.ErrEntryNotFound
+	ErrUserNotFound      = domain.ErrUserNotFound
+	ErrInvalidPassword   = domain.ErrInvalidPassword
+	ErrEntryNotFound     = domain.ErrEntryNotFound
+	ErrLocalEntryChanged = domain.ErrLocalEntryChanged
 )
 
 // UserStore — операции локального хранилища пользователей.
@@ -82,8 +83,10 @@ type ActivityStore interface {
 // SyncStore — операции, нужные синхронизации
 type SyncStore interface {
 	ListDirtyEntries(ctx context.Context, userID int64) ([]Entry, error)
+	GetEntryBySyncID(ctx context.Context, userID int64, syncID string) (Entry, error)
 	MarkSynced(ctx context.Context, userID int64, acks []SyncAck) error
 	ApplyPulledChange(ctx context.Context, userID int64, change PulledChange) error
+	AcceptPulledChange(ctx context.Context, userID int64, change PulledChange, expectedRevision int64) error
 	GetSyncState(ctx context.Context, userID int64) (SyncState, error)
 	GetLocalSyncStats(ctx context.Context, userID int64) (LocalSyncStats, error)
 	SetLastPulledSeq(ctx context.Context, userID, seq int64) error

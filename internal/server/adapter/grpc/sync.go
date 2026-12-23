@@ -39,6 +39,7 @@ func (s *SyncService) Push(ctx context.Context, req *pb.PushRequest) (*pb.PushRe
 			Ciphertext:  ch.GetCiphertext(),
 			Deleted:     ch.GetDeleted(),
 			BlobID:      ch.GetBlobId(),
+			OpID:        ch.GetOpId(),
 		})
 	}
 	results, err := s.sync.Push(ctx, userID, req.GetDeviceId(), changes)
@@ -67,12 +68,12 @@ func (s *SyncService) Pull(ctx context.Context, req *pb.PullRequest) (*pb.PullRe
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
 	}
-	records, nextSeq, err := s.sync.Pull(ctx, userID, req.GetDeviceId(), req.GetSinceSeq(), int(req.GetLimit()))
+	page, err := s.sync.Pull(ctx, userID, req.GetDeviceId(), req.GetSinceSeq(), int(req.GetLimit()))
 	if err != nil {
 		return nil, appStatusError(ctx, "/gophkeeper.v1.SyncService/Pull", err)
 	}
-	out := make([]*pb.SyncRecord, 0, len(records))
-	for _, r := range records {
+	out := make([]*pb.SyncRecord, 0, len(page.Records))
+	for _, r := range page.Records {
 		out = append(out, &pb.SyncRecord{
 			RecordId:   r.RecordID,
 			Version:    r.Version,
@@ -82,7 +83,7 @@ func (s *SyncService) Pull(ctx context.Context, req *pb.PullRequest) (*pb.PullRe
 			BlobId:     r.BlobID,
 		})
 	}
-	return &pb.PullResponse{Records: out, NextSeq: nextSeq}, nil
+	return &pb.PullResponse{Records: out, NextSeq: page.NextSeq, HasMore: page.HasMore}, nil
 }
 
 // Ack подтверждает применённую последовательность изменений для устройства.

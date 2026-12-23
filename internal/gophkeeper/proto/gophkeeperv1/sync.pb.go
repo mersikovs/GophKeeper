@@ -1044,6 +1044,7 @@ type RecordChange struct {
 	Ciphertext    []byte                 `protobuf:"bytes,3,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
 	Deleted       bool                   `protobuf:"varint,4,opt,name=deleted,proto3" json:"deleted,omitempty"`
 	BlobId        string                 `protobuf:"bytes,5,opt,name=blob_id,json=blobId,proto3" json:"blob_id,omitempty"`
+	OpId          string                 `protobuf:"bytes,6,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1109,6 +1110,13 @@ func (x *RecordChange) GetDeleted() bool {
 func (x *RecordChange) GetBlobId() string {
 	if x != nil {
 		return x.BlobId
+	}
+	return ""
+}
+
+func (x *RecordChange) GetOpId() string {
+	if x != nil {
+		return x.OpId
 	}
 	return ""
 }
@@ -1449,6 +1457,7 @@ type PullResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Records       []*SyncRecord          `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
 	NextSeq       int64                  `protobuf:"varint,2,opt,name=next_seq,json=nextSeq,proto3" json:"next_seq,omitempty"`
+	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1495,6 +1504,13 @@ func (x *PullResponse) GetNextSeq() int64 {
 		return x.NextSeq
 	}
 	return 0
+}
+
+func (x *PullResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type UploadBlobRequest struct {
@@ -1835,7 +1851,7 @@ const file_proto_gophkeeper_v1_sync_proto_rawDesc = "" +
 	"\x03ke3\x18\x02 \x01(\fR\x03ke3\"=\n" +
 	"\fAuthResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\xa1\x01\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\"\xb6\x01\n" +
 	"\fRecordChange\x12\x1b\n" +
 	"\trecord_id\x18\x01 \x01(\tR\brecordId\x12!\n" +
 	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12\x1e\n" +
@@ -1843,7 +1859,8 @@ const file_proto_gophkeeper_v1_sync_proto_rawDesc = "" +
 	"ciphertext\x18\x03 \x01(\fR\n" +
 	"ciphertext\x12\x18\n" +
 	"\adeleted\x18\x04 \x01(\bR\adeleted\x12\x17\n" +
-	"\ablob_id\x18\x05 \x01(\tR\x06blobId\"a\n" +
+	"\ablob_id\x18\x05 \x01(\tR\x06blobId\x12\x13\n" +
+	"\x05op_id\x18\x06 \x01(\tR\x04opId\"a\n" +
 	"\vPushRequest\x125\n" +
 	"\achanges\x18\x01 \x03(\v2\x1b.gophkeeper.v1.RecordChangeR\achanges\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\"\xd3\x01\n" +
@@ -1874,10 +1891,11 @@ const file_proto_gophkeeper_v1_sync_proto_rawDesc = "" +
 	"\vPullRequest\x12\x1b\n" +
 	"\tsince_seq\x18\x01 \x01(\x03R\bsinceSeq\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1b\n" +
-	"\tdevice_id\x18\x03 \x01(\tR\bdeviceId\"^\n" +
+	"\tdevice_id\x18\x03 \x01(\tR\bdeviceId\"y\n" +
 	"\fPullResponse\x123\n" +
 	"\arecords\x18\x01 \x03(\v2\x19.gophkeeper.v1.SyncRecordR\arecords\x12\x19\n" +
-	"\bnext_seq\x18\x02 \x01(\x03R\anextSeq\"B\n" +
+	"\bnext_seq\x18\x02 \x01(\x03R\anextSeq\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"B\n" +
 	"\x11UploadBlobRequest\x12\x17\n" +
 	"\ablob_id\x18\x01 \x01(\tR\x06blobId\x12\x14\n" +
 	"\x05chunk\x18\x02 \x01(\fR\x05chunk\"A\n" +

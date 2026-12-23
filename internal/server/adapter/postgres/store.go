@@ -20,7 +20,8 @@ type PoolConfig struct {
 
 // Store — хранилище PostgreSQL
 type Store struct {
-	pool *pgxpool.Pool
+	pool      *pgxpool.Pool
+	blobLocks *blobLocker
 }
 
 // User — алиас domain.User для работы с типами хранилища без импорта domain.
@@ -38,6 +39,9 @@ type PushResult = domain.PushResult
 // Record — алиас domain.Record.
 type Record = domain.Record
 
+// PullPage — алиас domain.PullPage.
+type PullPage = domain.PullPage
+
 var (
 	// ErrUserNotFound — алиас domain.ErrUserNotFound.
 	ErrUserNotFound = domain.ErrUserNotFound
@@ -53,7 +57,7 @@ var (
 	ErrDeviceNotFound = domain.ErrDeviceNotFound
 )
 
-// Open создаёт пул подключений к PostgreSQL, проверяет проводит миграции
+// Open создаёт пул подключений к PostgreSQL и применяет миграции.
 func Open(ctx context.Context, dsn string, cfg PoolConfig) (*Store, error) {
 	poolCfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
@@ -72,7 +76,7 @@ func Open(ctx context.Context, dsn string, cfg PoolConfig) (*Store, error) {
 		pool.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
-	st := &Store{pool: pool}
+	st := &Store{pool: pool, blobLocks: newBlobLocker()}
 	if err := st.migrate(ctx); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("migrate: %w", err)

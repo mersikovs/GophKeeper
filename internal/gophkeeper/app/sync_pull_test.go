@@ -25,7 +25,14 @@ func fakePullRemote(all []domain.SyncRecord) func(since int64) (domain.PullPage,
 		if len(page) > 0 {
 			next = page[len(page)-1].ChangeSeq
 		}
-		return domain.PullPage{Records: page, NextSeq: next}, nil
+		hasMore := false
+		for _, rec := range all {
+			if rec.ChangeSeq > next {
+				hasMore = true
+				break
+			}
+		}
+		return domain.PullPage{Records: page, NextSeq: next, HasMore: hasMore}, nil
 	}
 }
 
@@ -78,7 +85,7 @@ func TestPullRemoteExactLimitBoundary(t *testing.T) {
 	if last != syncPullLimit || pulled != syncPullLimit {
 		t.Fatalf("last=%d pulled=%d, want %d", last, pulled, syncPullLimit)
 	}
-	wantRequested := []int64{0, syncPullLimit}
+	wantRequested := []int64{0}
 	if fmt.Sprint(remote.pullSinces) != fmt.Sprint(wantRequested) {
 		t.Fatalf("requested=%v, want %v", remote.pullSinces, wantRequested)
 	}
@@ -129,7 +136,7 @@ func TestPullRemoteNoProgressGuard(t *testing.T) {
 		for i := range page {
 			page[i] = domain.SyncRecord{ChangeSeq: int64(i + 1)}
 		}
-		return domain.PullPage{Records: page, NextSeq: since}, nil
+		return domain.PullPage{Records: page, NextSeq: since, HasMore: true}, nil
 	}}
 	repo := &fakeSyncRepo{}
 

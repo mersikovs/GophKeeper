@@ -12,7 +12,7 @@ import (
 type SyncStore interface {
 	EnsureDevice(ctx context.Context, userID int64, deviceID string, now time.Time) error
 	PushChanges(ctx context.Context, userID int64, changes []domain.Change) ([]domain.PushResult, error)
-	PullChanges(ctx context.Context, userID, sinceSeq int64, limit int) ([]domain.Record, int64, error)
+	PullChanges(ctx context.Context, userID, sinceSeq int64, limit int, maxBytes int) (domain.PullPage, error)
 	AckDevice(ctx context.Context, userID int64, deviceID string, appliedSeq int64) error
 	GetSyncState(ctx context.Context, userID, sinceSeq int64) (active, total, latestSeq, changesSince int64, err error)
 	MinActiveDeviceSeq(ctx context.Context, userID int64) (int64, bool, error)
@@ -21,13 +21,16 @@ type SyncStore interface {
 	DeleteRetiredTombstones(ctx context.Context, userID, minSeq int64) error
 }
 
-// BlobMetaStore — порт метаданных файлов: размеры и удалённые (retired) blob
+// BlobMetaStore — порт метаданных файлов.
 type BlobMetaStore interface {
 	SaveBlob(ctx context.Context, userID int64, blobID string, size int64) error
 	GetBlobSize(ctx context.Context, userID int64, blobID string) (int64, error)
 	DeleteBlobMeta(ctx context.Context, userID int64, blobID string) error
 	ListRetiredBlobs(ctx context.Context, userID, minSeq int64) ([]string, error)
 	ListOrphanBlobs(ctx context.Context, userID int64, olderThan time.Time) ([]string, error)
+	IsRetiredBlob(ctx context.Context, userID int64, blobID string, minSeq int64) (bool, error)
+	IsOrphanBlob(ctx context.Context, userID int64, blobID string, olderThan time.Time) (bool, error)
+	WithBlobLock(ctx context.Context, userID int64, blobID string, fn func(context.Context) error) error
 }
 
 // BlobDeleter — минимальный порт удаления blob, нужный для GC.

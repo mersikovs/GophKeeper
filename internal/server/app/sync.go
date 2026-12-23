@@ -5,15 +5,17 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mersikovs/GophKeeper/internal/server/domain"
 )
 
 const (
-	maxPushChanges    = 100
-	maxCiphertextSize = 8 << 20
-	maxPushBatchBytes = 16 << 20
+	maxPushChanges     = 100
+	maxCiphertextSize  = 8 << 20
+	maxPushBatchBytes  = 16 << 20
+	pullPageByteBudget = 16 << 20
 )
 
 // Sync — прикладной сервис синхронизации
@@ -23,6 +25,9 @@ type Sync struct {
 	blobs     BlobDeleter
 	now       func() time.Time
 	gcTimeout time.Duration
+
+	gcMu   sync.Mutex
+	gcRuns map[int64]*gcRunState
 }
 
 // NewSync создаёт сервис синхронизации с хранилищем изменений и метаданных blob
@@ -68,26 +73,36 @@ func (s *Sync) Push(ctx context.Context, userID int64, deviceID string, changes 
 		if ch.RecordID == "" {
 			return nil, invalidArgument("не указан идентификатор записи (record_id)")
 		}
-		if len(ch.Ciphertext) > maxCiphertextSize {
+
+		ciphertext := ch.Ciphertext
+		if ch.Deleted {
+			ciphertext = []byte{}
+		}
+
+		if len(ciphertext) > maxCiphertextSize {
 			return nil, invalidArgument(fmt.Sprintf("шифротекст слишком большой: максимум %d байт", maxCiphertextSize))
 		}
-		totalBytes += len(ch.Ciphertext)
+		totalBytes += len(ciphertext)
 		if totalBytes > maxPushBatchBytes {
 			return nil, invalidArgument(fmt.Sprintf("тело запроса слишком большое: максимум %d байт", maxPushBatchBytes))
 		}
-		if len(ch.Ciphertext) == 0 && !ch.Deleted {
+		if len(ciphertext) == 0 && !ch.Deleted {
 			return nil, invalidArgument("для неудалённой записи требуется шифротекст")
 		}
 		normalized = append(normalized, domain.Change{
 			RecordID:    ch.RecordID,
 			BaseVersion: ch.BaseVersion,
-			Ciphertext:  ch.Ciphertext,
+			Ciphertext:  ciphertext,
 			Deleted:     ch.Deleted,
 			BlobID:      strings.TrimSpace(ch.BlobID),
+			OpID:        strings.TrimSpace(ch.OpID),
 		})
 	}
 	results, err := s.store.PushChanges(ctx, userID, normalized)
 	if err != nil {
+		if errors.Is(err, domain.ErrBlobNotFound) {
+			return nil, notFound("файл не найден", err)
+		}
 		return nil, internal("не удалось отправить изменения", err)
 	}
 	return results, nil
@@ -95,15 +110,15 @@ func (s *Sync) Push(ctx context.Context, userID int64, deviceID string, changes 
 
 // Pull проверяет/регистрирует устройство и возвращает порцию записей после
 // sinceSeq с учётом limit. Ошибка хранилища возвращается как Internal.
-func (s *Sync) Pull(ctx context.Context, userID int64, deviceID string, sinceSeq int64, limit int) ([]domain.Record, int64, error) {
+func (s *Sync) Pull(ctx context.Context, userID int64, deviceID string, sinceSeq int64, limit int) (domain.PullPage, error) {
 	if err := s.ensureDevice(ctx, userID, deviceID); err != nil {
-		return nil, 0, err
+		return domain.PullPage{}, err
 	}
-	records, nextSeq, err := s.store.PullChanges(ctx, userID, sinceSeq, limit)
+	page, err := s.store.PullChanges(ctx, userID, sinceSeq, limit, pullPageByteBudget)
 	if err != nil {
-		return nil, 0, internal("не удалось получить изменения", err)
+		return domain.PullPage{}, internal("не удалось получить изменения", err)
 	}
-	return records, nextSeq, nil
+	return page, nil
 }
 
 // Ack подтверждает, что устройство применило изменения, и запускает фоновую очистку.

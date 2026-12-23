@@ -331,7 +331,7 @@ func TestStoreSyncAndBlobs(t *testing.T) {
 	}
 
 	deleted, err := store.PushChanges(ctx, userID, []postgresadapter.Change{
-		{RecordID: "rec-2", BaseVersion: 1, Ciphertext: []byte("tomb"), Deleted: true},
+		{RecordID: "rec-2", BaseVersion: 1, Deleted: true},
 	})
 	if err != nil {
 		t.Fatalf("PushChanges(delete) error = %v", err)
@@ -368,30 +368,33 @@ func TestStoreSyncAndBlobs(t *testing.T) {
 		t.Fatalf("ListOrphanBlobs(after save) = %v, want [blob-a blob-c]", orphans)
 	}
 
-	pullAll, nextSeq, err := store.PullChanges(ctx, userID, 0, 0)
+	pullAllPage, err := store.PullChanges(ctx, userID, 0, 0, testPullBudgetSize)
 	if err != nil {
 		t.Fatalf("PullChanges() error = %v", err)
 	}
-	if len(pullAll) != 2 || pullAll[0].RecordID != "rec-1" || pullAll[1].RecordID != "rec-2" || nextSeq != deleteSeq {
-		t.Fatalf("PullChanges() = (%+v, %d), want two records ending at %d", pullAll, nextSeq, deleteSeq)
+	pullAll, nextSeq := pullAllPage.Records, pullAllPage.NextSeq
+	if len(pullAll) != 2 || pullAll[0].RecordID != "rec-1" || pullAll[1].RecordID != "rec-2" || nextSeq != deleteSeq || pullAllPage.HasMore {
+		t.Fatalf("PullChanges() = (%+v, %d, hasMore=%v), want two records ending at %d", pullAll, nextSeq, pullAllPage.HasMore, deleteSeq)
 	}
 	if !pullAll[1].Deleted || pullAll[0].Version != 2 || !bytes.Equal(pullAll[0].Ciphertext, []byte("a2")) || pullAll[0].BlobID != "blob-b" {
 		t.Fatalf("PullChanges() records = %+v, unexpected", pullAll)
 	}
 
-	pullLimited, nextSeq, err := store.PullChanges(ctx, userID, firstSeq, 1)
+	pullLimitedPage, err := store.PullChanges(ctx, userID, firstSeq, 1, testPullBudgetSize)
 	if err != nil {
 		t.Fatalf("PullChanges(limit 1) error = %v", err)
 	}
-	if len(pullLimited) != 1 || pullLimited[0].RecordID != "rec-1" || nextSeq != updateSeq {
-		t.Fatalf("PullChanges(limit 1) = (%+v, %d), want rec-1 at %d", pullLimited, nextSeq, updateSeq)
+	pullLimited, nextSeq := pullLimitedPage.Records, pullLimitedPage.NextSeq
+	if len(pullLimited) != 1 || pullLimited[0].RecordID != "rec-1" || nextSeq != updateSeq || !pullLimitedPage.HasMore {
+		t.Fatalf("PullChanges(limit 1) = (%+v, %d, hasMore=%v), want rec-1 at %d with more",
+			pullLimited, nextSeq, pullLimitedPage.HasMore, updateSeq)
 	}
-	if pullClamped, _, err := store.PullChanges(ctx, userID, 0, 5000); err != nil || len(pullClamped) != 2 {
-		t.Fatalf("PullChanges(clamped) = (%d, %v), want 2 records", len(pullClamped), err)
+	if clamped, err := store.PullChanges(ctx, userID, 0, 5000, testPullBudgetSize); err != nil || len(clamped.Records) != 2 {
+		t.Fatalf("PullChanges(clamped) = (%d, %v), want 2 records", len(clamped.Records), err)
 	}
-	pullAfter, nextSeq, err := store.PullChanges(ctx, userID, deleteSeq, 100)
-	if err != nil || len(pullAfter) != 0 || nextSeq != deleteSeq {
-		t.Fatalf("PullChanges(after) = (%+v, %d, %v), want empty at %d", pullAfter, nextSeq, err, deleteSeq)
+	pullAfterPage, err := store.PullChanges(ctx, userID, deleteSeq, 100, testPullBudgetSize)
+	if err != nil || len(pullAfterPage.Records) != 0 || pullAfterPage.NextSeq != deleteSeq || pullAfterPage.HasMore {
+		t.Fatalf("PullChanges(after) = (%+v, %v), want empty at %d", pullAfterPage, err, deleteSeq)
 	}
 
 	active, total, latest, changesSince, err := store.GetSyncState(ctx, userID, firstSeq)

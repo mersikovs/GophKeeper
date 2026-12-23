@@ -124,6 +124,7 @@ message RecordChange {
   bytes ciphertext = 3;
   bool deleted = 4;
   string blob_id = 5;
+  string op_id = 6;
 }
 
 message PushRequest {
@@ -163,6 +164,7 @@ message PullRequest {
 message PullResponse {
   repeated SyncRecord records = 1;
   int64 next_seq = 2;
+  bool has_more = 3;
 }
 
 message UploadBlobRequest {

@@ -55,11 +55,20 @@ func (b *Blob) Upload(ctx context.Context, userID int64, rawBlobID string, r io.
 		return err
 	}
 	cr := &countingReader{r: r}
-	if err := b.blobs.Put(ctx, userID, blobID, cr, -1); err != nil {
-		return internal("не удалось сохранить файл", err)
-	}
-	if err := b.meta.SaveBlob(ctx, userID, blobID, cr.n); err != nil {
-		return internal("не удалось сохранить метаданные файла", err)
+	err = b.meta.WithBlobLock(ctx, userID, blobID, func(lockCtx context.Context) error {
+		if err := b.blobs.Put(lockCtx, userID, blobID, cr, -1); err != nil {
+			return internal("не удалось сохранить файл", err)
+		}
+		if err := b.meta.SaveBlob(lockCtx, userID, blobID, cr.n); err != nil {
+			return internal("не удалось сохранить метаданные файла", err)
+		}
+		return nil
+	})
+	if err != nil {
+		if _, ok := errors.AsType[*Error](err); ok {
+			return err
+		}
+		return internal("не удалось заблокировать файл", err)
 	}
 	return nil
 }
@@ -107,14 +116,24 @@ func (b *Blob) Delete(ctx context.Context, userID int64, rawBlobID string) error
 	if err != nil {
 		return err
 	}
-	if err := b.blobs.Delete(ctx, userID, blobID); err != nil {
-		return internal("failed to delete blob", err)
-	}
-	if err := b.meta.DeleteBlobMeta(ctx, userID, blobID); err != nil {
-		if errors.Is(err, domain.ErrBlobNotFound) {
-			return notFound("blob not found", err)
+	err = b.meta.WithBlobLock(ctx, userID, blobID, func(lockCtx context.Context) error {
+		if err := b.blobs.Delete(lockCtx, userID, blobID); err != nil {
+			return internal("failed to delete blob", err)
 		}
-		return internal("failed to delete blob metadata", err)
+		if err := b.meta.DeleteBlobMeta(lockCtx, userID, blobID); err != nil {
+			if errors.Is(err, domain.ErrBlobNotFound) {
+				return notFound("blob not found", err)
+			}
+			return internal("failed to delete blob metadata", err)
+		}
+		return nil
+	})
+	if err != nil {
+		var appErr *Error
+		if errors.As(err, &appErr) {
+			return err
+		}
+		return internal("не удалось заблокировать файл", err)
 	}
 	return nil
 }

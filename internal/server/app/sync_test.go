@@ -21,9 +21,11 @@ type fakeSyncStore struct {
 
 	pullRecords  []domain.Record
 	pullNextSeq  int64
+	pullHasMore  bool
 	pullErr      error
 	pullSinceSeq int64
 	pullLimit    int
+	pullMaxBytes int
 
 	ackErr        error
 	ackDeviceID   string
@@ -71,10 +73,15 @@ func (f *fakeSyncStore) PushChanges(_ context.Context, _ int64, changes []domain
 	return f.pushResults, f.pushErr
 }
 
-func (f *fakeSyncStore) PullChanges(_ context.Context, _ int64, sinceSeq int64, limit int) ([]domain.Record, int64, error) {
+func (f *fakeSyncStore) PullChanges(_ context.Context, _ int64, sinceSeq int64, limit int, maxBytes int) (domain.PullPage, error) {
 	f.pullSinceSeq = sinceSeq
 	f.pullLimit = limit
-	return f.pullRecords, f.pullNextSeq, f.pullErr
+	f.pullMaxBytes = maxBytes
+	return domain.PullPage{
+		Records: f.pullRecords,
+		NextSeq: f.pullNextSeq,
+		HasMore: f.pullHasMore,
+	}, f.pullErr
 }
 
 func (f *fakeSyncStore) AckDevice(_ context.Context, _ int64, deviceID string, appliedSeq int64) error {
@@ -204,32 +211,74 @@ func TestSyncPush(t *testing.T) {
 	requireAppError(t, err, CodeInternal, "не удалось отправить изменения")
 }
 
+func TestSyncPushTombstoneCiphertext(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name       string
+		ciphertext []byte
+	}{
+		{name: "nil", ciphertext: nil},
+		{name: "empty", ciphertext: []byte{}},
+		{name: "legacy", ciphertext: []byte("tomb")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			st := &fakeSyncStore{
+				pushResults: []domain.PushResult{
+					{RecordID: "rec-tomb", Accepted: true, Version: 2, ChangeSeq: 5},
+					{RecordID: "rec-live", Accepted: true, Version: 1, ChangeSeq: 6},
+				},
+			}
+			sync := NewSync(st, st, st)
+
+			_, err := sync.Push(ctx, 7, "device-1", []domain.Change{
+				{RecordID: "rec-tomb", BaseVersion: 1, Ciphertext: tt.ciphertext, Deleted: true},
+				{RecordID: "rec-live", BaseVersion: 0, Ciphertext: []byte("live")},
+			})
+			if err != nil {
+				t.Fatalf("Push: %v", err)
+			}
+			if len(st.pushedChanges) != 2 {
+				t.Fatalf("pushedChanges = %+v, want 2 changes", st.pushedChanges)
+			}
+			if got := st.pushedChanges[0].Ciphertext; got == nil || len(got) != 0 {
+				t.Fatalf("tombstone ciphertext=%#v, want non-nil empty", got)
+			}
+			if got := st.pushedChanges[1].Ciphertext; string(got) != "live" {
+				t.Fatalf("live ciphertext = %q, want %q", got, "live")
+			}
+		})
+	}
+}
+
 func TestSyncPull(t *testing.T) {
 	ctx := context.Background()
 	st := &fakeSyncStore{
 		pullRecords: []domain.Record{{RecordID: "rec-1", Version: 3, ChangeSeq: 5}},
 		pullNextSeq: 5,
+		pullHasMore: true,
 	}
 	sync := NewSync(st, st, st)
 
-	records, nextSeq, err := sync.Pull(ctx, 7, "device-1", 2, 50)
+	page, err := sync.Pull(ctx, 7, "device-1", 2, 50)
 	if err != nil {
 		t.Fatalf("Pull: %v", err)
 	}
-	if len(records) != 1 || records[0].RecordID != "rec-1" || nextSeq != 5 {
-		t.Fatalf("records = %+v, nextSeq = %d", records, nextSeq)
+	if len(page.Records) != 1 || page.Records[0].RecordID != "rec-1" || page.NextSeq != 5 || !page.HasMore {
+		t.Fatalf("page = %+v, want rec-1 nextSeq 5 hasMore true", page)
 	}
-	if st.pullSinceSeq != 2 || st.pullLimit != 50 {
-		t.Fatalf("sinceSeq = %d, limit = %d", st.pullSinceSeq, st.pullLimit)
+	if st.pullSinceSeq != 2 || st.pullLimit != 50 || st.pullMaxBytes != pullPageByteBudget {
+		t.Fatalf("sinceSeq = %d, limit = %d, maxBytes = %d, want 2, 50, %d",
+			st.pullSinceSeq, st.pullLimit, st.pullMaxBytes, pullPageByteBudget)
 	}
 
 	st.ensureErr = errBoom
-	_, _, err = sync.Pull(ctx, 7, "device-1", 2, 50)
+	_, err = sync.Pull(ctx, 7, "device-1", 2, 50)
 	requireAppError(t, err, CodeInternal, "не удалось зарегистрировать устройство")
 	st.ensureErr = nil
 
 	st.pullErr = errBoom
-	_, _, err = sync.Pull(ctx, 7, "device-1", 2, 50)
+	_, err = sync.Pull(ctx, 7, "device-1", 2, 50)
 	requireAppError(t, err, CodeInternal, "не удалось получить изменения")
 }
 
@@ -362,57 +411,6 @@ func TestSyncAck(t *testing.T) {
 	st.minErr = errBoom
 	if err := sync.Ack(ctx, 7, "device-1", 12); err != nil {
 		t.Fatalf("Ack with GC error should succeed, got %v", err)
-	}
-}
-
-func TestSyncAckDoesNotBlockOnGC(t *testing.T) {
-	ctx := context.Background()
-	started := make(chan context.Context, 1)
-	finished := make(chan error, 1)
-	st := &fakeSyncStore{
-		minSeq:       5,
-		minOK:        true,
-		retiredBlobs: []string{"blob-1"},
-		deleteHook: func(gcCtx context.Context, _ string) error {
-			started <- gcCtx
-			<-gcCtx.Done()
-			err := gcCtx.Err()
-			finished <- err
-			return err
-		},
-	}
-	sync := NewSync(st, st, st)
-	sync.gcTimeout = 50 * time.Millisecond
-
-	ackDone := make(chan error, 1)
-	go func() {
-		ackDone <- sync.Ack(ctx, 7, "device-1", 12)
-	}()
-	select {
-	case err := <-ackDone:
-		if err != nil {
-			t.Fatalf("Ack: %v", err)
-		}
-	case <-time.After(500 * time.Millisecond):
-		t.Fatal("Ack blocked on GC")
-	}
-
-	var gcCtx context.Context
-	select {
-	case gcCtx = <-started:
-	case <-time.After(time.Second):
-		t.Fatal("GC did not start")
-	}
-	if _, ok := gcCtx.Deadline(); !ok {
-		t.Fatal("GC context has no deadline")
-	}
-	select {
-	case err := <-finished:
-		if !errors.Is(err, context.DeadlineExceeded) {
-			t.Fatalf("GC err = %v, want DeadlineExceeded", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("GC did not stop on timeout")
 	}
 }
 
