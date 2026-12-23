@@ -126,6 +126,38 @@ func TestSyncResolveLocalRemoteChanged(t *testing.T) {
 	}
 }
 
+func TestSyncResolveLocalUploadsBlobBeforePush(t *testing.T) {
+	symKey := testSymKey()
+	local := mustFileEntry(t, symKey, 5, "doc", "/tmp/doc.bin", "blob-local")
+	local.SyncID = "sync-1"
+	local.Revision = 3
+	c := Conflict{SyncID: "sync-1", Local: local, RemoteVersion: 2}
+	repo := &fakeSyncRepo{entry: local}
+	remote := &fakeRemoteSync{}
+	remote.pushFunc = func(changes []domain.RecordChange) (domain.PushResult, error) {
+		if len(remote.uploads) == 0 {
+			return domain.PushResult{}, errors.New("файл не найден")
+		}
+		if len(changes) != 1 || changes[0].BlobID != "blob-local" {
+			t.Fatalf("unexpected changes: %+v", changes)
+		}
+		return domain.PushResult{Results: []domain.RecordResult{
+			{RecordID: "sync-1", Accepted: true, Version: 3, ChangeSeq: 14},
+		}}, nil
+	}
+
+	res, err := NewSync(repo, remote, &fakeDeviceIDProvider{id: "device"}, testCodec()).ResolveLocal(context.Background(), testSyncSession(symKey), c)
+	if err != nil {
+		t.Fatalf("ResolveLocal: %v", err)
+	}
+	if res.Notice != ConflictNoticeLocalSaved {
+		t.Fatalf("notice = %v, want local saved", res.Notice)
+	}
+	if len(remote.uploads) != 1 || remote.uploads[0] != (uploadedBlob{token: "token", blobID: "blob-local", path: "/tmp/doc.bin"}) {
+		t.Fatalf("unexpected uploads: %+v", remote.uploads)
+	}
+}
+
 func TestSyncResolveLocalErrors(t *testing.T) {
 	c := Conflict{SyncID: "sync-1", Local: conflictLocalEntry(), RemoteVersion: 2}
 

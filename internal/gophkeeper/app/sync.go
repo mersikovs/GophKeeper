@@ -124,36 +124,41 @@ func (s *Sync) savePulledChange(ctx context.Context, sess SyncSession, change do
 	return s.repo.ApplyPulledChange(ctx, sess.UserID, change)
 }
 
-func (s *Sync) uploadDirtyBlobs(ctx context.Context, sess SyncSession, dirty []domain.Entry) error {
-	for i := range dirty {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		e := &dirty[i]
-		if e.Kind != domain.KindFile || e.Deleted {
-			continue
-		}
-		payload, err := DecryptEntryPayload(s.codec, sess.SymKey, *e)
+func (s *Sync) uploadEntryBlob(ctx context.Context, sess SyncSession, e *domain.Entry) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if e.Kind != domain.KindFile || e.Deleted {
+		return nil
+	}
+	payload, err := DecryptEntryPayload(s.codec, sess.SymKey, *e)
+	if err != nil {
+		return err
+	}
+	file := payload.File
+	if file == nil || file.StoredPath == "" {
+		return fmt.Errorf("повреждена запись файла %q", e.Title)
+	}
+	if e.BlobID == "" {
+		blobID, err := crypto.RandomHex(16)
 		if err != nil {
 			return err
 		}
-		file := payload.File
-		if file == nil || file.StoredPath == "" {
-			return fmt.Errorf("повреждена запись файла %q", e.Title)
+		e.BlobID = blobID
+		if err := s.repo.SetEntryBlobID(ctx, sess.UserID, e.ID, blobID); err != nil {
+			return err
 		}
-		blobID := e.BlobID
-		if blobID == "" {
-			blobID, err = crypto.RandomHex(16)
-			if err != nil {
-				return err
-			}
-			e.BlobID = blobID
-			if err := s.repo.SetEntryBlobID(ctx, sess.UserID, e.ID, blobID); err != nil {
-				return err
-			}
-		}
-		if err := s.remote.UploadBlob(ctx, sess.Token, blobID, file.StoredPath); err != nil {
-			return fmt.Errorf("ошибка загрузки файла %q: %w", e.Title, err)
+	}
+	if err := s.remote.UploadBlob(ctx, sess.Token, e.BlobID, file.StoredPath); err != nil {
+		return fmt.Errorf("ошибка загрузки файла %q: %w", e.Title, err)
+	}
+	return nil
+}
+
+func (s *Sync) uploadDirtyBlobs(ctx context.Context, sess SyncSession, dirty []domain.Entry) error {
+	for i := range dirty {
+		if err := s.uploadEntryBlob(ctx, sess, &dirty[i]); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -266,12 +271,34 @@ func (s *Sync) pushDirty(
 		}
 		n, err := s.pushBatch(ctx, sess, deviceID, batchEntries, changes, addConflict)
 		if err != nil {
-			return sent, err
+			if !errors.Is(err, domain.ErrRemoteBlobNotFound) {
+				return sent, err
+			}
+			// Перезаливает блоб текущего банча, если по какой то причине получает ошибку
+			if err := s.reuploadBatchBlobs(ctx, sess, changes, batchEntries); err != nil {
+				return sent, err
+			}
+			n, err = s.pushBatch(ctx, sess, deviceID, batchEntries, changes, addConflict)
+			if err != nil {
+				return sent, err
+			}
 		}
 		sent += n
 		i = next
 	}
 	return sent, nil
+}
+
+func (s *Sync) reuploadBatchBlobs(ctx context.Context, sess SyncSession, changes []domain.RecordChange, entries []domain.Entry) error {
+	for i := range entries {
+		if err := s.uploadEntryBlob(ctx, sess, &entries[i]); err != nil {
+			return err
+		}
+		if entries[i].Kind == domain.KindFile && !entries[i].Deleted {
+			changes[i].BlobID = entries[i].BlobID
+		}
+	}
+	return nil
 }
 
 func (s *Sync) pullPage(
@@ -569,20 +596,36 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 		if c.Local.SyncID != c.SyncID {
 			return ConflictResolution{}, errors.New("идентификатор записи конфликта не совпадает с локальной записью")
 		}
+		if c.Local.Kind == domain.KindFile {
+			if current.Kind == domain.KindFile {
+				c.Local.BlobID = current.BlobID
+			}
+			if err := s.uploadEntryBlob(ctx, sess, &c.Local); err != nil {
+				return ConflictResolution{}, err
+			}
+		}
 		ciphertext, err = EncryptSyncEnvelope(s.codec, sess.SymKey, c.Local)
 		if err != nil {
 			return ConflictResolution{}, err
 		}
 		blobID = c.Local.BlobID
 	}
-	resp, err := s.remote.Push(ctx, sess.Token, deviceID, []domain.RecordChange{{
+	change := domain.RecordChange{
 		RecordID:    c.SyncID,
 		BaseVersion: c.RemoteVersion,
 		Ciphertext:  ciphertext,
 		Deleted:     c.Local.Deleted,
 		BlobID:      blobID,
 		OpID:        c.Local.OpID,
-	}})
+	}
+	resp, err := s.remote.Push(ctx, sess.Token, deviceID, []domain.RecordChange{change})
+	if err != nil && errors.Is(err, domain.ErrRemoteBlobNotFound) && c.Local.Kind == domain.KindFile && !c.Local.Deleted {
+		if uploadErr := s.uploadEntryBlob(ctx, sess, &c.Local); uploadErr != nil {
+			return ConflictResolution{}, uploadErr
+		}
+		change.BlobID = c.Local.BlobID
+		resp, err = s.remote.Push(ctx, sess.Token, deviceID, []domain.RecordChange{change})
+	}
 	if err != nil {
 		return ConflictResolution{}, err
 	}

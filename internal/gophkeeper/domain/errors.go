@@ -11,4 +11,6 @@ var (
 	ErrEntryNotFound = errors.New("запись не найдена")
 	// ErrLocalEntryChanged возвращается, когда локальная запись изменена.
 	ErrLocalEntryChanged = errors.New("локальная запись изменена")
+	// ErrRemoteBlobNotFound возвращается, когда сервер сообщает, что blob записи не найден.
+	ErrRemoteBlobNotFound = errors.New("файл не найден на сервере")
 )

@@ -97,6 +97,41 @@ func TestSyncRunSuccess(t *testing.T) {
 	}
 }
 
+func TestSyncRunReuploadsBlobOnPushNotFound(t *testing.T) {
+	symKey := testSymKey()
+	entry := mustFileEntry(t, symKey, 1, "doc", "/tmp/doc.bin", "blob-local")
+	entry.SyncID = "sync-1"
+	repo := &fakeSyncRepo{dirtyEntries: []domain.Entry{entry}}
+	remote := &fakeRemoteSync{}
+	remote.pushFunc = func(changes []domain.RecordChange) (domain.PushResult, error) {
+		if remote.pushCalls == 1 {
+			return domain.PushResult{}, domain.ErrRemoteBlobNotFound
+		}
+		return acceptedBatch(changes), nil
+	}
+	sync := NewSync(repo, remote, &fakeDeviceIDProvider{id: "device-id"}, testCodec())
+
+	res, err := sync.Run(context.Background(), testSyncSession(symKey))
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if res.Notice != SyncNoticeComplete || res.Sent != 1 {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	if len(remote.uploads) != 2 {
+		t.Fatalf("uploads = %d, want 2", len(remote.uploads))
+	}
+	if remote.pushCalls != 2 {
+		t.Fatalf("push calls = %d, want 2", remote.pushCalls)
+	}
+	if len(remote.pullSinces) != 1 {
+		t.Fatalf("pull calls = %d, want 1", len(remote.pullSinces))
+	}
+	if remote.ackCalls != 1 {
+		t.Fatalf("ack calls = %d, want 1", remote.ackCalls)
+	}
+}
+
 func TestSyncRunConflictSkipsAck(t *testing.T) {
 	entries := makeTextEntries(1)
 	repo := &fakeSyncRepo{dirtyEntries: entries}

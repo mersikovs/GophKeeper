@@ -3,6 +3,7 @@ package grpcclient
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -30,6 +31,13 @@ func rpcError(err error) error {
 	}
 }
 
+func pushError(err error) error {
+	if status.Code(err) == codes.NotFound {
+		return fmt.Errorf("%w: %w", domain.ErrRemoteBlobNotFound, err)
+	}
+	return rpcError(err)
+}
+
 // Push отправляет изменения на сервер с таймаутом 30 секунд и преобразует
 // ответ в domain.PushResult
 func (c *Client) Push(ctx context.Context, token, deviceID string, changes []domain.RecordChange) (domain.PushResult, error) {
@@ -53,7 +61,7 @@ func (c *Client) Push(ctx context.Context, token, deviceID string, changes []dom
 	}
 	resp, err := c.sync.Push(ctx, req)
 	if err != nil {
-		return domain.PushResult{}, rpcError(err)
+		return domain.PushResult{}, pushError(err)
 	}
 	out := domain.PushResult{Results: make([]domain.RecordResult, len(resp.GetResults()))}
 	for i, r := range resp.GetResults() {
