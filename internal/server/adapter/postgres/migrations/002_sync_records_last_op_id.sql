@@ -1,0 +1,1 @@
+ALTER TABLE sync_records ADD COLUMN last_op_id TEXT NOT NULL DEFAULT '';

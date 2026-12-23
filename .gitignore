@@ -29,6 +29,20 @@ go.work.sum
 # env file
 .env
 
+# logs
+debug.log
+build-errors.log
+
+# air build artifacts
+tmp/
+
+# local dev TLS certificates
+certs/
+
 # Editor/IDE
 # .idea/
 # .vscode/
+
+/bin/
+cover/
+cover

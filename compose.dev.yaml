@@ -1,0 +1,15 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    volumes:
+      - .:/src
+    healthcheck:
+      disable: true
+
+  client:
+    depends_on:
+      server:
+        condition: service_started

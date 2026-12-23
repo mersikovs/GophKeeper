@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1;gophkeeperv1";
+
+message EntryPayload {
+  oneof payload {
+    TextPayload text = 1;
+    CredentialsPayload credentials = 2;
+    CardPayload card = 3;
+    FilePayload file = 4;
+  }
+}
+
+message TextPayload {
+  string value = 1;
+}
+
+message CredentialsPayload {
+  string login = 1;
+  string password = 2;
+}
+
+message CardPayload {
+  string number = 1;
+  string expiry = 2;
+  string cvv = 3;
+  string holder = 4;
+}
+
+message FilePayload {
+  string stored_path = 1;
+  string orig_name = 2;
+  int64 size = 3;
+  string mime_type = 4;
+}

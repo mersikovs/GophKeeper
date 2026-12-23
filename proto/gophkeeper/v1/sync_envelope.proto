@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package gophkeeper.v1;
+
+option go_package = "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto/gophkeeperv1;gophkeeperv1";
+
+message SyncEnvelope {
+  int32 version = 1;
+  string kind = 2;
+  string title = 3;
+  map<string, string> metadata = 4;
+  bytes payload = 5;
+}

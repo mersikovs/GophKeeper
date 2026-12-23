@@ -1,0 +1,109 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+
+    - errorlint
+    - misspell
+    - gosec
+    - gocritic
+    - revive
+
+    - depguard
+    - sqlclosecheck
+    - rowserrcheck
+    - nilerr
+    - exhaustive
+
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+    depguard:
+      rules:
+        domain:
+          list-mode: strict
+          files:
+            - "**/internal/server/domain/**"
+            - "**/internal/gophkeeper/domain/**"
+          allow:
+            - $gostd
+
+        shared:
+          list-mode: lax
+          files:
+            - "**/internal/shared/**"
+          deny:
+            - pkg: "github.com/mersikovs/GophKeeper/internal/server"
+              desc: "shared не должен зависеть от server"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper"
+              desc: "shared не должен зависеть от gophkeeper"
+
+        server-app:
+          list-mode: lax
+          files:
+            - "**/internal/server/app/**"
+          deny:
+            - pkg: "github.com/mersikovs/GophKeeper/internal/server/adapter"
+              desc: "app не должен знать об адаптерах"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/server/bootstrap"
+              desc: "app не должен знать о composition root"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper"
+              desc: "server/app не должен зависеть от клиентских пакетов"
+
+        client-app:
+          list-mode: lax
+          files:
+            - "**/internal/gophkeeper/app/**"
+            - "!$test"
+          deny:
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/ui"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/store"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/proto"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/server"
+
+        ui:
+          list-mode: lax
+          files:
+            - "**/internal/gophkeeper/ui/**"
+            - "!$test"
+          deny:
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/store"
+
+        server-adapter:
+          list-mode: lax
+          files:
+            - "**/internal/server/adapter/**"
+          deny:
+            - pkg: "github.com/mersikovs/GophKeeper/internal/server/bootstrap"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/app"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/ui"
+
+        client-adapter:
+          list-mode: lax
+          files:
+            - "**/internal/gophkeeper/adapter/**"
+          deny:
+            - pkg: "github.com/mersikovs/GophKeeper/internal/server"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/ui"
+            - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/store"
+
+formatters:
+  enable:
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/mersikovs/GophKeeper
