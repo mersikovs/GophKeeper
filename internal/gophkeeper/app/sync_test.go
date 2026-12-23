@@ -12,32 +12,35 @@ import (
 )
 
 type fakeSyncRepo struct {
-	applyCalls    int
-	applyUser     int64
-	applied       []domain.PulledChange
-	applyErr      error
-	acceptRev     int64
-	entry         domain.Entry
-	entryErr      error
-	entryCalls    int
-	setBlobCalls  int
-	setBlobUser   int64
-	setBlobEntry  int64
-	setBlobID     string
-	setBlobErr    error
-	markCalls     int
-	markUser      int64
-	marked        [][]domain.SyncAck
-	markErr       error
-	state         domain.SyncState
-	stateErr      error
-	savedSeqs     []int64
-	setSeqCalls   int
-	setSeqErr     error
-	dirtyEntries  []domain.Entry
-	listDirtyErr  error
-	listDirtyFunc func(call int) ([]domain.Entry, error)
-	listCalls     int
+	applyCalls      int
+	applyUser       int64
+	applied         []domain.PulledChange
+	applyErr        error
+	acceptRev       int64
+	entry           domain.Entry
+	entryErr        error
+	entryCalls      int
+	setBlobCalls    int
+	setBlobUser     int64
+	setBlobEntry    int64
+	setBlobID       string
+	setBlobRev      int64
+	setBlobStale    bool
+	setBlobStaleIDs map[int64]bool
+	setBlobErr      error
+	markCalls       int
+	markUser        int64
+	marked          [][]domain.SyncAck
+	markErr         error
+	state           domain.SyncState
+	stateErr        error
+	savedSeqs       []int64
+	setSeqCalls     int
+	setSeqErr       error
+	dirtyEntries    []domain.Entry
+	listDirtyErr    error
+	listDirtyFunc   func(call int) ([]domain.Entry, error)
+	listCalls       int
 }
 
 func (f *fakeSyncRepo) ListDirtyEntries(context.Context, int64) ([]domain.Entry, error) {
@@ -95,12 +98,16 @@ func (f *fakeSyncRepo) SetLastPulledSeq(_ context.Context, _ int64, seq int64) e
 	return f.setSeqErr
 }
 
-func (f *fakeSyncRepo) SetEntryBlobID(_ context.Context, userID, entryID int64, blobID string) error {
+func (f *fakeSyncRepo) SetEntryBlobID(_ context.Context, userID, entryID int64, blobID string, expectedRevision int64) (bool, error) {
 	f.setBlobCalls++
 	f.setBlobUser = userID
 	f.setBlobEntry = entryID
 	f.setBlobID = blobID
-	return f.setBlobErr
+	f.setBlobRev = expectedRevision
+	if f.setBlobErr != nil {
+		return false, f.setBlobErr
+	}
+	return !f.setBlobStale && !f.setBlobStaleIDs[entryID], nil
 }
 
 type uploadedBlob struct {
@@ -508,14 +515,18 @@ func TestUploadDirtyBlobs(t *testing.T) {
 	remote := &fakeRemoteSync{}
 	s := NewSync(repo, remote, nil, testCodec())
 
-	if err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty); err != nil {
+	filtered, err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
+	if err != nil {
 		t.Fatalf("uploadDirtyBlobs: %v", err)
+	}
+	if len(filtered) != len(dirty) {
+		t.Fatalf("filtered entries = %d, want %d", len(filtered), len(dirty))
 	}
 	if repo.setBlobCalls != 1 || repo.setBlobUser != 7 || repo.setBlobEntry != 4 {
 		t.Fatal("SetEntryBlobID was not called for entry without blob")
 	}
-	if len(repo.setBlobID) != 32 || dirty[3].BlobID != repo.setBlobID {
-		t.Fatalf("generated blob id = %q, entry blob id = %q", repo.setBlobID, dirty[3].BlobID)
+	if len(repo.setBlobID) != 32 || filtered[3].BlobID != repo.setBlobID {
+		t.Fatalf("generated blob id = %q, entry blob id = %q", repo.setBlobID, filtered[3].BlobID)
 	}
 	if len(remote.uploads) != 2 {
 		t.Fatalf("uploads = %d, want 2", len(remote.uploads))
@@ -525,6 +536,33 @@ func TestUploadDirtyBlobs(t *testing.T) {
 	}
 	if remote.uploads[1] != (uploadedBlob{token: "token", blobID: repo.setBlobID, path: "/tmp/b.bin"}) {
 		t.Fatalf("unexpected second upload: %+v", remote.uploads[1])
+	}
+}
+
+func TestUploadDirtyBlobsStale(t *testing.T) {
+	symKey := testSymKey()
+	stale := mustFileEntry(t, symKey, 5, "stale", "/tmp/stale.bin", "")
+	stale.Revision = 3
+	fresh := mustFileEntry(t, symKey, 6, "fresh", "/tmp/fresh.bin", "")
+	fresh.Revision = 4
+	dirty := []domain.Entry{stale, fresh}
+
+	repo := &fakeSyncRepo{setBlobStaleIDs: map[int64]bool{5: true}}
+	remote := &fakeRemoteSync{}
+	s := NewSync(repo, remote, nil, testCodec())
+
+	filtered, err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
+	if err != nil {
+		t.Fatalf("uploadDirtyBlobs: %v", err)
+	}
+	if len(filtered) != 1 || filtered[0].ID != 6 {
+		t.Fatalf("filtered = %+v, want only entry 6", filtered)
+	}
+	if repo.setBlobCalls != 2 || repo.setBlobRev != 4 {
+		t.Fatalf("setBlobCalls=%d lastRevision=%d, want 2 and 4", repo.setBlobCalls, repo.setBlobRev)
+	}
+	if len(remote.uploads) != 1 || remote.uploads[0].path != "/tmp/fresh.bin" {
+		t.Fatalf("uploads = %+v, want only fresh entry", remote.uploads)
 	}
 }
 
@@ -542,7 +580,7 @@ func TestUploadDirtyBlobsErrors(t *testing.T) {
 		repo := &fakeSyncRepo{}
 		remote := &fakeRemoteSync{}
 		s := NewSync(repo, remote, nil, testCodec())
-		err = s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
+		_, err = s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
 		if err == nil || !strings.Contains(err.Error(), "повреждена запись файла \"doc\"") {
 			t.Fatalf("err = %v, want corrupted record error", err)
 		}
@@ -556,7 +594,7 @@ func TestUploadDirtyBlobsErrors(t *testing.T) {
 		repo := &fakeSyncRepo{setBlobErr: errors.New("save blob failed")}
 		remote := &fakeRemoteSync{}
 		s := NewSync(repo, remote, nil, testCodec())
-		err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
+		_, err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
 		if err == nil || err.Error() != "save blob failed" {
 			t.Fatalf("err = %v, want set blob error", err)
 		}
@@ -570,7 +608,7 @@ func TestUploadDirtyBlobsErrors(t *testing.T) {
 		repo := &fakeSyncRepo{}
 		remote := &fakeRemoteSync{uploadErr: errors.New("upload failed")}
 		s := NewSync(repo, remote, nil, testCodec())
-		err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
+		_, err := s.uploadDirtyBlobs(context.Background(), testSyncSession(symKey), dirty)
 		if err == nil || !strings.Contains(err.Error(), "ошибка загрузки файла \"doc\": upload failed") {
 			t.Fatalf("err = %v, want upload error", err)
 		}

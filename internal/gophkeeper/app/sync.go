@@ -22,7 +22,7 @@ type SyncRepo interface {
 	GetSyncState(ctx context.Context, userID int64) (domain.SyncState, error)
 	GetLocalSyncStats(ctx context.Context, userID int64) (domain.LocalSyncStats, error)
 	SetLastPulledSeq(ctx context.Context, userID, seq int64) error
-	SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string) error
+	SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string, expectedRevision int64) (bool, error)
 }
 
 // RemoteSync — порт удалённой синхронизации и blob-хранилища.
@@ -41,6 +41,8 @@ const (
 	syncMaxCiphertext  = 8 << 20
 	syncPullLimit      = 100
 )
+
+var errStaleBlobSnapshot = errors.New("снимок записи устарел во время загрузки blob")
 
 // SyncSession — данные сессии, нужные операциям синхронизации: владелец, токен и
 // симметричный ключ.
@@ -144,10 +146,14 @@ func (s *Sync) uploadEntryBlob(ctx context.Context, sess SyncSession, e *domain.
 		if err != nil {
 			return err
 		}
-		e.BlobID = blobID
-		if err := s.repo.SetEntryBlobID(ctx, sess.UserID, e.ID, blobID); err != nil {
+		applied, err := s.repo.SetEntryBlobID(ctx, sess.UserID, e.ID, blobID, e.Revision)
+		if err != nil {
 			return err
 		}
+		if !applied {
+			return errStaleBlobSnapshot
+		}
+		e.BlobID = blobID
 	}
 	if err := s.remote.UploadBlob(ctx, sess.Token, e.BlobID, file.StoredPath); err != nil {
 		return fmt.Errorf("ошибка загрузки файла %q: %w", e.Title, err)
@@ -155,13 +161,18 @@ func (s *Sync) uploadEntryBlob(ctx context.Context, sess SyncSession, e *domain.
 	return nil
 }
 
-func (s *Sync) uploadDirtyBlobs(ctx context.Context, sess SyncSession, dirty []domain.Entry) error {
+func (s *Sync) uploadDirtyBlobs(ctx context.Context, sess SyncSession, dirty []domain.Entry) ([]domain.Entry, error) {
+	uploaded := make([]domain.Entry, 0, len(dirty))
 	for i := range dirty {
 		if err := s.uploadEntryBlob(ctx, sess, &dirty[i]); err != nil {
-			return err
+			if errors.Is(err, errStaleBlobSnapshot) {
+				continue
+			}
+			return nil, err
 		}
+		uploaded = append(uploaded, dirty[i])
 	}
-	return nil
+	return uploaded, nil
 }
 
 func (s *Sync) buildBatch(sess SyncSession, entries []domain.Entry, start int) ([]domain.RecordChange, []domain.Entry, int, error) {
@@ -275,8 +286,13 @@ func (s *Sync) pushDirty(
 				return sent, err
 			}
 			// Перезаливает блоб текущего банча, если по какой то причине получает ошибку
-			if err := s.reuploadBatchBlobs(ctx, sess, changes, batchEntries); err != nil {
+			changes, batchEntries, err = s.reuploadBatchBlobs(ctx, sess, changes, batchEntries)
+			if err != nil {
 				return sent, err
+			}
+			if len(changes) == 0 {
+				i = next
+				continue
 			}
 			n, err = s.pushBatch(ctx, sess, deviceID, batchEntries, changes, addConflict)
 			if err != nil {
@@ -289,16 +305,24 @@ func (s *Sync) pushDirty(
 	return sent, nil
 }
 
-func (s *Sync) reuploadBatchBlobs(ctx context.Context, sess SyncSession, changes []domain.RecordChange, entries []domain.Entry) error {
+func (s *Sync) reuploadBatchBlobs(ctx context.Context, sess SyncSession, changes []domain.RecordChange, entries []domain.Entry) ([]domain.RecordChange, []domain.Entry, error) {
+	filteredChanges := make([]domain.RecordChange, 0, len(changes))
+	filteredEntries := make([]domain.Entry, 0, len(entries))
 	for i := range entries {
 		if err := s.uploadEntryBlob(ctx, sess, &entries[i]); err != nil {
-			return err
+			if errors.Is(err, errStaleBlobSnapshot) {
+				continue
+			}
+			return nil, nil, err
 		}
+		change := changes[i]
 		if entries[i].Kind == domain.KindFile && !entries[i].Deleted {
-			changes[i].BlobID = entries[i].BlobID
+			change.BlobID = entries[i].BlobID
 		}
+		filteredChanges = append(filteredChanges, change)
+		filteredEntries = append(filteredEntries, entries[i])
 	}
-	return nil
+	return filteredChanges, filteredEntries, nil
 }
 
 func (s *Sync) pullPage(
@@ -519,7 +543,8 @@ func (s *Sync) Run(ctx context.Context, sess SyncSession) (SyncResult, error) {
 	conflicts := newConflictCollector()
 	addConflict := conflicts.add
 
-	if err := s.uploadDirtyBlobs(ctx, sess, dirty); err != nil {
+	dirty, err = s.uploadDirtyBlobs(ctx, sess, dirty)
+	if err != nil {
 		return SyncResult{Conflicts: conflicts.list()}, err
 	}
 
@@ -601,6 +626,9 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 				c.Local.BlobID = current.BlobID
 			}
 			if err := s.uploadEntryBlob(ctx, sess, &c.Local); err != nil {
+				if errors.Is(err, errStaleBlobSnapshot) {
+					return s.localChangedConflict(ctx, sess, c)
+				}
 				return ConflictResolution{}, err
 			}
 		}
@@ -621,6 +649,9 @@ func (s *Sync) ResolveLocal(ctx context.Context, sess SyncSession, c Conflict) (
 	resp, err := s.remote.Push(ctx, sess.Token, deviceID, []domain.RecordChange{change})
 	if err != nil && errors.Is(err, domain.ErrRemoteBlobNotFound) && c.Local.Kind == domain.KindFile && !c.Local.Deleted {
 		if uploadErr := s.uploadEntryBlob(ctx, sess, &c.Local); uploadErr != nil {
+			if errors.Is(uploadErr, errStaleBlobSnapshot) {
+				return s.localChangedConflict(ctx, sess, c)
+			}
 			return ConflictResolution{}, uploadErr
 		}
 		change.BlobID = c.Local.BlobID
@@ -698,6 +729,14 @@ func (s *Sync) AcceptServer(ctx context.Context, sess SyncSession, c Conflict) (
 		return ConflictResolution{}, err
 	}
 	return ConflictResolution{Notice: ConflictNoticeServerAccepted}, nil
+}
+
+func (s *Sync) localChangedConflict(ctx context.Context, sess SyncSession, c Conflict) (ConflictResolution, error) {
+	current, err := s.repo.GetEntryBySyncID(ctx, sess.UserID, c.SyncID)
+	if err != nil {
+		return ConflictResolution{}, err
+	}
+	return localChangedResolution(c, current), nil
 }
 
 func localChangedResolution(c Conflict, current domain.Entry) ConflictResolution {

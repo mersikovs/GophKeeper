@@ -90,6 +90,100 @@ func TestSyncPushFreshEditKeepsDirty(t *testing.T) {
 	}
 }
 
+type hookSyncRepo struct {
+	*store.Store
+	afterList func() error
+}
+
+func (r *hookSyncRepo) ListDirtyEntries(ctx context.Context, userID int64) ([]domain.Entry, error) {
+	entries, err := r.Store.ListDirtyEntries(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if r.afterList != nil {
+		if err := r.afterList(); err != nil {
+			return nil, err
+		}
+	}
+	return entries, nil
+}
+
+func TestSyncBlobFreshEdit(t *testing.T) {
+	ctx := context.Background()
+	codec := testCodec()
+	symKey := testSymKey()
+	st, userID := openSyncStore(t)
+
+	storedV1 := filepath.Join(t.TempDir(), "v1.bin")
+	payloadV1, err := EncryptEntryPayload(codec, domain.EntryPayload{
+		File: &domain.FilePayload{StoredPath: storedV1, OrigName: "v1.bin"},
+	}, symKey)
+	if err != nil {
+		t.Fatalf("EncryptEntryPayload v1: %v", err)
+	}
+	if _, err := st.CreateEntry(ctx, userID, domain.KindFile, "v1", payloadV1, nil); err != nil {
+		t.Fatalf("CreateEntry: %v", err)
+	}
+	entries, err := st.ListEntries(ctx, userID)
+	if err != nil {
+		t.Fatalf("ListEntries: %v", err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("entries = %d, want 1", len(entries))
+	}
+	entry := entries[0]
+
+	storedV2 := filepath.Join(t.TempDir(), "v2.bin")
+	payloadV2, err := EncryptEntryPayload(codec, domain.EntryPayload{
+		File: &domain.FilePayload{StoredPath: storedV2, OrigName: "v2.bin"},
+	}, symKey)
+	if err != nil {
+		t.Fatalf("EncryptEntryPayload v2: %v", err)
+	}
+
+	edited := false
+	repo := &hookSyncRepo{
+		Store: st,
+		afterList: func() error {
+			if edited {
+				return nil
+			}
+			edited = true
+			return st.UpdateEntry(ctx, userID, entry.ID, domain.KindFile, "v2", payloadV2, nil)
+		},
+	}
+	remote := &fakeRemoteSync{
+		pushFunc: func(changes []domain.RecordChange) (domain.PushResult, error) {
+			results := make([]domain.RecordResult, 0, len(changes))
+			for _, ch := range changes {
+				results = append(results, domain.RecordResult{
+					RecordID:  ch.RecordID,
+					Accepted:  true,
+					Version:   1,
+					ChangeSeq: 1,
+				})
+			}
+			return domain.PushResult{Results: results}, nil
+		},
+	}
+	sess := SyncSession{UserID: userID, Token: "token", SymKey: symKey}
+
+	if _, err := NewSync(repo, remote, &fakeDeviceIDProvider{id: "device-repro"}, codec).Run(ctx, sess); err != nil {
+		t.Fatalf("Sync.Run: %v", err)
+	}
+
+	after := entryBySyncID(t, st, userID, entry.SyncID)
+	if after.Title != "v2" || after.Revision != entry.Revision+1 || !after.Dirty {
+		t.Fatalf("title=%q revision=%d dirty=%t, want v2 %d true", after.Title, after.Revision, after.Dirty, entry.Revision+1)
+	}
+	if after.BlobID != "" {
+		t.Fatalf("blob_id=%q assigned to edited revision %d, want empty until its own upload", after.BlobID, after.Revision)
+	}
+	if len(remote.uploads) != 0 || remote.pushCalls != 0 {
+		t.Fatalf("uploads=%d pushCalls=%d, stale snapshot should be skipped", len(remote.uploads), remote.pushCalls)
+	}
+}
+
 func TestSyncPullFreshEditKeepsLocal(t *testing.T) {
 	ctx := context.Background()
 	codec := testCodec()

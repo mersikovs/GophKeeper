@@ -175,8 +175,16 @@ func TestStoreEntryAndSyncRepo(t *testing.T) {
 	if err := st.UpdateEntry(ctx, userID, entryID, domain.KindCard, "new-title", []byte("new-payload"), map[string]string{"k": "v"}); err != nil {
 		t.Fatalf("UpdateEntry: %v", err)
 	}
-	if err := st.SetEntryBlobID(ctx, userID, entryID, "blob-1"); err != nil {
+	updated, err := st.GetEntryBySyncID(ctx, userID, entry.SyncID)
+	if err != nil {
+		t.Fatalf("GetEntryBySyncID after update: %v", err)
+	}
+	applied, err := st.SetEntryBlobID(ctx, userID, entryID, "blob-1", updated.Revision)
+	if err != nil {
 		t.Fatalf("SetEntryBlobID: %v", err)
+	}
+	if !applied {
+		t.Fatal("SetEntryBlobID did not apply for actual revision and empty blob_id")
 	}
 	entries, err = st.ListEntries(ctx, userID)
 	if err != nil {

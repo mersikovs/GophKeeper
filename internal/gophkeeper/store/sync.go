@@ -223,11 +223,20 @@ func (s *Store) SetLastPulledSeq(ctx context.Context, userID, seq int64) error {
 	return err
 }
 
-// SetEntryBlobID сохраняет blob_id записи пользователя.
-func (s *Store) SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string) error {
-	_, err := s.db.ExecContext(ctx,
-		`UPDATE entries SET blob_id = ? WHERE id = ? AND user_id = ?`,
-		blobID, entryID, userID,
+// SetEntryBlobID сохраняет blob_id записи, если ревизия совпадает с ожидаемой
+// и blob_id ещё не назначен. Возвращает false, если запись изменилась.
+func (s *Store) SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string, expectedRevision int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE entries SET blob_id = ?
+		 WHERE id = ? AND user_id = ? AND revision = ? AND blob_id = ''`,
+		blobID, entryID, userID, expectedRevision,
 	)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return n > 0, nil
 }

@@ -90,7 +90,7 @@ type SyncStore interface {
 	GetSyncState(ctx context.Context, userID int64) (SyncState, error)
 	GetLocalSyncStats(ctx context.Context, userID int64) (LocalSyncStats, error)
 	SetLastPulledSeq(ctx context.Context, userID, seq int64) error
-	SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string) error
+	SetEntryBlobID(ctx context.Context, userID, entryID int64, blobID string, expectedRevision int64) (bool, error)
 }
 
 // Storage объединяет все порты локального хранилища клиента.
