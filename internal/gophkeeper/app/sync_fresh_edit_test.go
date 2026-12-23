@@ -118,7 +118,7 @@ func TestSyncPullFreshEditKeepsLocal(t *testing.T) {
 	}
 
 	remote := &fakeRemoteSync{
-		pullFunc: func(since int64) (domain.PullPage, error) {
+		pullFunc: func(_ int64) (domain.PullPage, error) {
 			if err := st.UpdateEntry(ctx, userID, entry.ID, domain.KindText, "fresh", []byte("payload-fresh"), nil); err != nil {
 				return domain.PullPage{}, err
 			}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -22,25 +23,35 @@ func normalizeCiphertext(ciphertext []byte, deleted bool) ([]byte, error) {
 }
 
 // PushChanges применяет пакет изменений пользователя в одной транзакции.
+//
+// Blob-локи захватываются до Begin
 func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change) ([]PushResult, error) {
-	heldLocks := make(map[string]func())
-	var lockOrder []func()
+	blobIDs := make([]string, 0, len(changes))
+	seen := make(map[string]struct{}, len(changes))
+	for _, ch := range changes {
+		if ch.Deleted || ch.BlobID == "" {
+			continue
+		}
+		if _, ok := seen[ch.BlobID]; ok {
+			continue
+		}
+		seen[ch.BlobID] = struct{}{}
+		blobIDs = append(blobIDs, ch.BlobID)
+	}
+	slices.Sort(blobIDs)
+
+	releases := make([]func(), 0, len(blobIDs))
 	defer func() {
-		for i := len(lockOrder) - 1; i >= 0; i-- {
-			lockOrder[i]()
+		for _, release := range slices.Backward(releases) {
+			release()
 		}
 	}()
-	lockBlob := func(blobID string) error {
-		if _, ok := heldLocks[blobID]; ok {
-			return nil
-		}
+	for _, blobID := range blobIDs {
 		release, err := s.blobLocks.lock(ctx, blobLockKey{userID: userID, blobID: blobID})
 		if err != nil {
-			return err
+			return nil, err
 		}
-		heldLocks[blobID] = release
-		lockOrder = append(lockOrder, release)
-		return nil
+		releases = append(releases, release)
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -108,9 +119,6 @@ func (s *Store) PushChanges(ctx context.Context, userID int64, changes []Change)
 			newBlobID = ""
 		}
 		if newBlobID != "" {
-			if err := lockBlob(newBlobID); err != nil {
-				return nil, err
-			}
 			res, err := tx.Exec(ctx,
 				`UPDATE file_blobs SET retired_at_seq = 0, updated_at = now()
 				 WHERE user_id = $1 AND blob_id = $2`,

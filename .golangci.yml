@@ -64,6 +64,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/gophkeeper/app/**"
+            - "!$test"
           deny:
             - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/adapter"
             - pkg: "github.com/mersikovs/GophKeeper/internal/gophkeeper/ui"

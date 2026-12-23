@@ -16,7 +16,7 @@ type pushOutcome struct {
 	err     error
 }
 
-func findSessionBlockedBy(t *testing.T, ctx context.Context, conn *pgx.Conn, blockerPID int32) int32 {
+func findSessionBlockedBy(ctx context.Context, t *testing.T, conn *pgx.Conn, blockerPID int32) int32 {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
@@ -132,7 +132,7 @@ func TestStorePushConcurrentNoLostChange(t *testing.T) {
 		aCh <- pushOutcome{results: results, err: callErr}
 	}()
 
-	aPID := findSessionBlockedBy(t, ctx, observerConn, gatePID)
+	aPID := findSessionBlockedBy(ctx, t, observerConn, gatePID)
 
 	bCh := make(chan pushOutcome, 1)
 	go func() {
@@ -144,7 +144,7 @@ func TestStorePushConcurrentNoLostChange(t *testing.T) {
 		bCh <- pushOutcome{results: results, err: callErr}
 	}()
 
-	bPID := findSessionBlockedBy(t, ctx, observerConn, aPID)
+	bPID := findSessionBlockedBy(ctx, t, observerConn, aPID)
 	var advisoryWaiters int
 	if err := observerConn.QueryRow(ctx, `
 		SELECT count(*)

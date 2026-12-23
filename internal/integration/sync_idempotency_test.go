@@ -120,7 +120,7 @@ func TestSyncRetryMarkSyncedCreate(t *testing.T) {
 	if firstErr == nil {
 		t.Fatalf("Run=%+v, want MarkSynced error", firstRes)
 	}
-	page, state := serverState(t, ctx, client, token, deviceID)
+	page, state := serverState(ctx, t, client, token, deviceID)
 	if len(page.Records) != 1 {
 		t.Fatalf("server records=%d, want 1", len(page.Records))
 	}
@@ -157,7 +157,7 @@ func TestSyncRetryMarkSyncedCreate(t *testing.T) {
 	if secondRes.Notice != app.SyncNoticeComplete || len(secondRes.Conflicts) != 0 {
 		t.Fatalf("result=%+v, want complete", secondRes)
 	}
-	page, state = serverState(t, ctx, client, token, deviceID)
+	page, state = serverState(ctx, t, client, token, deviceID)
 	if len(page.Records) != 1 {
 		t.Fatalf("server records=%d, want 1", len(page.Records))
 	}
@@ -203,7 +203,7 @@ func TestSyncRetryMarkSyncedUpdate(t *testing.T) {
 	if _, err := newLocalSync(&flakyMarkSyncedRepo{Store: st}, client, deviceID).Run(ctx, session); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	page, _ := serverState(t, ctx, client, token, deviceID)
+	page, _ := serverState(ctx, t, client, token, deviceID)
 	active, err := st.ListEntries(ctx, userID)
 	if err != nil || len(page.Records) != 1 || len(active) != 1 {
 		t.Fatalf("local=%d server=%d err=%v", len(active), len(page.Records), err)
@@ -218,7 +218,7 @@ func TestSyncRetryMarkSyncedUpdate(t *testing.T) {
 	if firstErr == nil {
 		t.Fatalf("Run=%+v, want MarkSynced error", firstRes)
 	}
-	page, state := serverState(t, ctx, client, token, deviceID)
+	page, state := serverState(ctx, t, client, token, deviceID)
 	if len(page.Records) != 1 || page.Records[0].RecordID != syncID || page.Records[0].Version != 2 {
 		t.Fatalf("server=%+v", page.Records)
 	}
@@ -247,7 +247,7 @@ func TestSyncRetryMarkSyncedUpdate(t *testing.T) {
 	if secondRes.Notice != app.SyncNoticeComplete || len(secondRes.Conflicts) != 0 {
 		t.Fatalf("result=%+v, want complete", secondRes)
 	}
-	page, state = serverState(t, ctx, client, token, deviceID)
+	page, state = serverState(ctx, t, client, token, deviceID)
 	if len(page.Records) != 1 {
 		t.Fatalf("server records=%d, want 1", len(page.Records))
 	}
@@ -289,7 +289,7 @@ func TestSyncRetryMarkSyncedDelete(t *testing.T) {
 	if _, err := newLocalSync(&flakyMarkSyncedRepo{Store: st}, client, deviceID).Run(ctx, session); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	page, _ := serverState(t, ctx, client, token, deviceID)
+	page, _ := serverState(ctx, t, client, token, deviceID)
 	active, err := st.ListEntries(ctx, userID)
 	if err != nil || len(page.Records) != 1 || len(active) != 1 {
 		t.Fatalf("local=%d server=%d err=%v", len(active), len(page.Records), err)
@@ -311,7 +311,7 @@ func TestSyncRetryMarkSyncedDelete(t *testing.T) {
 	if firstErr == nil {
 		t.Fatalf("Run=%+v, want MarkSynced error", firstRes)
 	}
-	page, state := serverState(t, ctx, client, token, deviceID)
+	page, state := serverState(ctx, t, client, token, deviceID)
 	if len(page.Records) != 1 {
 		t.Fatalf("server records=%d, want 1", len(page.Records))
 	}
@@ -341,7 +341,7 @@ func TestSyncRetryMarkSyncedDelete(t *testing.T) {
 	if secondRes.Notice != app.SyncNoticeComplete || len(secondRes.Conflicts) != 0 {
 		t.Fatalf("result=%+v, want complete", secondRes)
 	}
-	page, state = serverState(t, ctx, client, token, deviceID)
+	page, state = serverState(ctx, t, client, token, deviceID)
 	if len(page.Records) > 1 {
 		t.Fatalf("server records=%d, want <= 1", len(page.Records))
 	}
@@ -390,7 +390,7 @@ func TestSyncRetryAnotherDeviceConflicts(t *testing.T) {
 	if firstAErr == nil {
 		t.Fatalf("Run A=%+v, want MarkSynced error", firstARes)
 	}
-	page, _ := serverState(t, ctx, client, token, deviceA)
+	page, _ := serverState(ctx, t, client, token, deviceA)
 	activeA, err := stA.ListEntries(ctx, userA)
 	if err != nil || len(page.Records) != 1 || len(activeA) != 1 {
 		t.Fatalf("local=%d server=%d err=%v", len(activeA), len(page.Records), err)
@@ -422,7 +422,7 @@ func TestSyncRetryAnotherDeviceConflicts(t *testing.T) {
 	if updateBErr != nil || len(updateBRes.Conflicts) != 0 {
 		t.Fatalf("Run B=%+v err=%v", updateBRes, updateBErr)
 	}
-	page, _ = serverState(t, ctx, client, token, deviceB)
+	page, _ = serverState(ctx, t, client, token, deviceB)
 	if len(page.Records) != 1 || page.Records[0].Version != 2 || page.Records[0].ChangeSeq <= firstSeq {
 		t.Fatalf("server=%+v", page.Records)
 	}
@@ -441,7 +441,7 @@ func TestSyncRetryAnotherDeviceConflicts(t *testing.T) {
 	if len(retryARes.Conflicts) != 1 {
 		t.Fatalf("conflicts=%d, want 1", len(retryARes.Conflicts))
 	}
-	page, state := serverState(t, ctx, client, token, deviceA)
+	page, state := serverState(ctx, t, client, token, deviceA)
 	if len(page.Records) != 1 {
 		t.Fatalf("server records=%d, want 1", len(page.Records))
 	}
@@ -610,7 +610,7 @@ func TestPushChangesIdempotentByOpID(t *testing.T) {
 	}
 }
 
-func serverState(t *testing.T, ctx context.Context, client *grpcclient.Client, token, deviceID string) (domain.PullPage, domain.SyncStateResponse) {
+func serverState(ctx context.Context, t *testing.T, client *grpcclient.Client, token, deviceID string) (domain.PullPage, domain.SyncStateResponse) {
 	t.Helper()
 	page, err := client.Pull(ctx, token, deviceID, 0)
 	if err != nil {
