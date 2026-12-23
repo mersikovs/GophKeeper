@@ -129,8 +129,7 @@ func (b *Blob) Delete(ctx context.Context, userID int64, rawBlobID string) error
 		return nil
 	})
 	if err != nil {
-		var appErr *Error
-		if errors.As(err, &appErr) {
+		if _, ok := errors.AsType[*Error](err); ok {
 			return err
 		}
 		return internal("не удалось заблокировать файл", err)

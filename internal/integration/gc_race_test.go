@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -104,13 +105,7 @@ func TestGCOrphanRaceReupload(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("GC did not reach ListOrphanBlobs")
 	}
-	found := false
-	for _, id := range listed {
-		if id == blobID {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(listed, blobID)
 	if !found {
 		t.Fatalf("orphans=%v, want %q", listed, blobID)
 	}

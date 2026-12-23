@@ -33,7 +33,7 @@ func NewAuthInterceptor(sessions SessionChecker) *AuthInterceptor {
 
 // Unary — grpc.UnaryServerInterceptor: пропускает публичные методы, для
 // остальных аутентифицирует запрос и передаёт обработчику контекст с userID.
-func (i *AuthInterceptor) Unary(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+func (i *AuthInterceptor) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 	if isPublicMethod(info.FullMethod) {
 		return handler(ctx, req)
 	}
@@ -45,7 +45,7 @@ func (i *AuthInterceptor) Unary(ctx context.Context, req interface{}, info *grpc
 }
 
 // Stream — grpc.StreamServerInterceptor: как Unary, но для потоковых RPC.
-func (i *AuthInterceptor) Stream(srv interface{}, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+func (i *AuthInterceptor) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 	if isPublicMethod(info.FullMethod) {
 		return handler(srv, ss)
 	}

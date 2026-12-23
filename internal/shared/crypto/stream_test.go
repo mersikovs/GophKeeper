@@ -120,10 +120,7 @@ type failingStreamWriter struct {
 
 func (w *failingStreamWriter) Write(p []byte) (int, error) {
 	if len(p) > w.remaining {
-		n := w.remaining
-		if n < 0 {
-			n = 0
-		}
+		n := max(w.remaining, 0)
 		w.remaining -= n
 		return n, w.err
 	}

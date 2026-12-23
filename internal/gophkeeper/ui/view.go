@@ -78,10 +78,7 @@ func (m model) renderStatusLine() string {
 		}
 	}
 
-	gap := m.width - lipgloss.Width(left) - lipgloss.Width(ver)
-	if gap < 2 {
-		gap = 2
-	}
+	gap := max(m.width-lipgloss.Width(left)-lipgloss.Width(ver), 2)
 	return left + strings.Repeat(" ", gap) + ver
 }
 

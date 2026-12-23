@@ -76,7 +76,7 @@ func (c *Client) DownloadBlob(ctx context.Context, token, blobID, finalPath stri
 	}
 	partPath := finalPath + ".part"
 
-	for attempt := 0; attempt < 2; attempt++ {
+	for range 2 {
 		var offset int64
 		if st, err := os.Stat(partPath); err == nil {
 			offset = st.Size()

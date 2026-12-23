@@ -74,7 +74,7 @@ func TestAuthInterceptorUnaryPublicAndProtected(t *testing.T) {
 	interceptor := NewAuthInterceptor(checker)
 
 	called := false
-	h := func(ctx context.Context, _ interface{}) (interface{}, error) {
+	h := func(ctx context.Context, _ any) (any, error) {
 		called = true
 		if _, ok := auth.UserID(ctx); ok {
 			t.Fatal("public method context must not have user id")
@@ -89,7 +89,7 @@ func TestAuthInterceptorUnaryPublicAndProtected(t *testing.T) {
 	}
 
 	called = false
-	h = func(ctx context.Context, _ interface{}) (interface{}, error) {
+	h = func(ctx context.Context, _ any) (any, error) {
 		called = true
 		userID, ok := auth.UserID(ctx)
 		if !ok || userID != 42 {

@@ -145,7 +145,7 @@ func TestServerClientReusesConnection(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = client.Close() })
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		err := client.Ping(ctx)
 		cancel()

@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"io"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -73,9 +74,7 @@ func cloneEntries(entries []domain.Entry) []domain.Entry {
 		out[i].Payload = append([]byte(nil), entry.Payload...)
 		if entry.Metadata != nil {
 			out[i].Metadata = make(map[string]string, len(entry.Metadata))
-			for k, v := range entry.Metadata {
-				out[i].Metadata[k] = v
-			}
+			maps.Copy(out[i].Metadata, entry.Metadata)
 		}
 	}
 	return out

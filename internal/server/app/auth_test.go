@@ -389,7 +389,7 @@ func TestAuthLoginStartRateLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GenerateKE1: %v", err)
 	}
-	for i := 0; i < loginAttemptLimit; i++ {
+	for i := range loginAttemptLimit {
 		if _, _, err := auth.LoginStart(ctx, "alice", ke1.Serialize(), "203.0.113.10"); err != nil {
 			t.Fatalf("LoginStart attempt %d: %v", i+1, err)
 		}
@@ -431,7 +431,7 @@ func TestAuthLoginFinishFailureLocksAccount(t *testing.T) {
 	if _, err := auth.RegisterFinish(ctx, "alice", record); err != nil {
 		t.Fatalf("RegisterFinish: %v", err)
 	}
-	for i := 0; i < loginFailureLimit; i++ {
+	for range loginFailureLimit {
 		exchangeID, _ := startLogin(t, auth, "alice", "secret")
 		_, err := auth.LoginFinish(ctx, exchangeID, []byte("bad-ke3"), "203.0.113.20")
 		requireAppError(t, err, CodeUnauthenticated, "invalid login or password")

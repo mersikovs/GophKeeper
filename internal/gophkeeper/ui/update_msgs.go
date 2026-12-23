@@ -104,10 +104,7 @@ func (m model) handleMsg(msg tea.Msg) (model, tea.Cmd, bool) {
 		}
 		if m.editingEntryID != 0 {
 			existing := m.findEntryMeta(m.editingEntryID)
-			count := m.pendingMetaCount
-			if count < len(existing) {
-				count = len(existing)
-			}
+			count := max(m.pendingMetaCount, len(existing))
 			m.pendingMetaCount = count
 			m.screen = screenEntryMeta
 			m.form = newMetaFormEdit(existing, count)
